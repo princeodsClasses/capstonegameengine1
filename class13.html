@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>13주차 · 다양한 최적화 처리 — Capstone Game Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css">
+<style>
+  :root{
+    --sky-1: #bdeaff;
+    --sky-2: #eaf9ff;
+    --grass: #6bc55a;
+    --grass-dark: #4a9e3d;
+    --blue: #1f9be0;
+    --blue-dark: #0f7fc2;
+    --yellow: #ffce3d;
+    --yellow-dark: #f2a900;
+    --pink: #ff6fae;
+    --pink-dark: #d94c8a;
+    --green: #3ddc6a;
+    --green-dark: #1fb852;
+    --ink: #1b2b3a;
+    --ink-soft: #3a5266;
+    --ink-faint: rgba(27,43,58,.45);
+    --white: #ffffff;
+    --dash: rgba(27,43,58,.20);
+    --card-shadow: 0 4px 0 rgba(0,0,0,.08);
+    --card-shadow-lg: 0 8px 0 rgba(0,0,0,.10), 0 16px 28px #0000001a;
+  }
+  *{box-sizing:border-box;}
+  html, body{background:var(--sky-2); margin:0; padding:0;}
+  .reveal{font-family:'Nunito',sans-serif; color:var(--ink);}
+  .reveal .slides{text-align:left;}
+  .reveal .slides section{
+    background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 55%, #eafce0 100%);
+    height:100%; padding:0;
+  }
+  .reveal .slides section.plain-white{ background:#fff; }
+  .img-credit{ position:absolute; right:16px; bottom:12px; font-size:11px; color:var(--ink-faint); }
+  .display{font-family:'Baloo 2',sans-serif;}
+  .mono{font-family:'Nunito',sans-serif; font-weight:800;}
+
+  /* ---------- shared slide shell ---------- */
+  .slide-shell{
+    position:relative; height:100%; overflow:hidden;
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:36px 56px;
+  }
+  .cloud{ position:absolute; background:#fff; border-radius:50%; opacity:.6;
+    animation: drift 2s ease-in-out infinite alternate; }
+  @keyframes drift{ from{transform:translateX(0);} to{transform:translateX(50px);} }
+
+  /* ---------- top / bottom bars ---------- */
+  .cs-header{
+    position:relative; z-index:5;
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:32px;
+  }
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .brand-badge{
+    width:34px; height:34px; border-radius:10px;
+    background:linear-gradient(180deg,var(--blue),var(--blue-dark));
+    box-shadow:0 3px 0 var(--blue-dark);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Baloo 2',sans-serif; font-weight:800; font-size:16px; color:#fff;
+  }
+  .brand span{
+    font-family:'Baloo 2',sans-serif; font-weight:700; font-size:15px; color:var(--ink);
+  }
+
+  .cs-footer{
+    position:relative; z-index:5;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .chip-tag{
+    background:rgba(255,255,255,.85); border-radius:999px; padding:8px 18px;
+    font-family:'Nunito',sans-serif; font-weight:800; font-size:11px; letter-spacing:.4px; color:var(--ink-soft);
+    box-shadow:var(--card-shadow);
+  }
+  .chip-tag b{color:var(--ink);}
+
+  /* ---------- headline system ---------- */
+  .section-title{
+    font-family:'Baloo 2',sans-serif !important;
+    font-size:34px !important; font-weight:700 !important;
+    color:var(--ink) !important; margin:0 !important;
+  }
+  .section-title .emph{
+    color:var(--blue-dark);
+    background:linear-gradient(180deg, transparent 58%, rgba(255,206,61,.6) 58%);
+    padding:0 4px;
+  }
+  .body-wrap{ position:relative; z-index:3; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; }
+
+  /* ---------- Title slide ---------- */
+  .title-stage{ padding:32px 48px; }
+  .pill-tag{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--yellow); color:var(--ink);
+    font-family:'Baloo 2',sans-serif; font-weight:700; font-size:15px;
+    padding:8px 20px; border-radius:999px;
+    box-shadow:0 4px 0 var(--yellow-dark);
+    margin-bottom:24px;
+  }
+  .title-main{ display:flex; align-items:center; justify-content:center; height:100%; padding:0 8px; }
+  .title-copy{ max-width:760px; text-align:center; }
+  .headline-hero{
+    font-family:'Baloo 2',sans-serif !important; font-weight:800 !important; font-size:84px !important; line-height:1.05 !important;
+    color:var(--white) !important; margin:0 !important; letter-spacing:-1px;
+    -webkit-text-stroke:7px var(--ink); paint-order:stroke fill;
+    filter:drop-shadow(0 8px 0 rgba(0,0,0,.15));
+  }
+  .subline{ font-family:'Baloo 2',sans-serif; font-weight:700; font-size:20px; color:var(--ink-soft); margin-top:22px; }
+
+  /* ---------- Feature cards ---------- */
+  .obj-grid{ display:flex; flex-direction:column; gap:14px; margin-top:34px; }
+  .feature-card{ display:flex; gap:18px; align-items:flex-start; padding:20px 26px; border-radius:16px;
+    background:var(--white); box-shadow:var(--card-shadow); }
+  .feature-num{ font-family:'Baloo 2',sans-serif; font-size:18px; color:var(--blue-dark); font-weight:800; flex:0 0 auto; }
+  .feature-title{ font-family:'Baloo 2',sans-serif; font-size:17px; font-weight:700; color:var(--ink); margin-bottom:6px; }
+  .feature-desc{ font-size:13.5px; color:var(--ink-soft); line-height:1.6; }
+
+  /* ---------- Step cards ---------- */
+  .step-cards{ width:100%; display:grid; grid-template-columns:repeat(3,1fr); gap:36px; align-items:stretch; }
+  .step-card{
+    position:relative; background:var(--white);
+    border:3px solid var(--c); border-radius:22px 22px 70px 70px;
+    padding:52px 26px 32px; text-align:center; box-shadow:var(--card-shadow);
+  }
+  .step-icon{
+    position:absolute; top:-28px; left:50%; transform:translateX(-50%);
+    width:56px; height:56px; border-radius:50%; background:var(--c);
+    box-shadow:0 4px 0 rgba(0,0,0,.15);
+    display:flex; align-items:center; justify-content:center; font-size:26px;
+  }
+  .step-label{ font-family:'Baloo 2',sans-serif; font-weight:800; font-size:13px; letter-spacing:1px; color:var(--c); margin-bottom:10px; }
+  .step-title{ font-family:'Baloo 2',sans-serif; font-weight:700; font-size:18px; color:var(--ink); margin-bottom:12px; line-height:1.3; }
+  .step-desc{ font-size:13px; color:var(--ink-soft); line-height:1.6; }
+
+  /* ---------- Teaser (질문 reveal) ---------- */
+  .teaser-wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:22px; }
+  .teaser-icon{ position:relative; width:130px; height:130px; display:flex; align-items:center; justify-content:center; }
+  .teaser-icon .power-emoji{ position:relative; font-size:52px; filter:drop-shadow(0 3px 0 rgba(0,0,0,.15)); }
+  .teaser-question{
+    font-family:'Baloo 2',sans-serif; font-weight:800; font-size:44px; line-height:1.45;
+    letter-spacing:-.5px; color:var(--ink); max-width:800px;
+    text-shadow:0 3px 0 rgba(0,0,0,.08);
+  }
+  .teaser-question.small{ font-size:34px; max-width:720px; }
+  .teaser-question .emph{
+    color:var(--blue-dark);
+    background:linear-gradient(180deg, transparent 58%, rgba(255,206,61,.6) 58%); padding:0 6px;
+  }
+  .teaser-caption{ font-size:12px; letter-spacing:1.5px; color:var(--ink-faint); }
+
+  /* ---------- Doc card (코드 예시) ---------- */
+  .doc-card{
+    background:var(--ink); border-radius:20px; padding:26px 34px;
+    box-shadow:var(--card-shadow-lg); flex:1;
+  }
+  .doc-card .doc-title{
+    font-family:'Baloo 2',sans-serif; font-weight:800; font-size:35px; color:#fff; margin-bottom:16px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .doc-card .doc-title .tag{
+    font-family:'Nunito',sans-serif; font-weight:800; font-size:15px; letter-spacing:.6px;
+    background:var(--yellow); color:var(--ink); padding:3px 10px; border-radius:8px;
+  }
+  .doc-section{ margin-bottom:12px; }
+  .doc-section .d-label{
+    font-family:'Baloo 2',sans-serif; font-weight:700; font-size:20px; color:var(--yellow);
+    border-left:3px solid var(--yellow); padding-left:8px; margin-bottom:4px;
+  }
+  .doc-section .d-line{ font-size:15px; color:#dfe8ee; line-height:1.55; padding-left:11px; }
+  .doc-section .d-line.placeholder{ color:rgba(223,232,238,.45); font-style:italic; }
+  .doc-card.doc-compact{ padding:22px 30px; }
+  .doc-card.doc-compact .doc-title{ font-size:26px; margin-bottom:14px; }
+  .doc-card.doc-compact .doc-section{ display:block; margin-bottom:11px; }
+  .doc-card.doc-compact .doc-section .d-label{ font-size:16px; margin-bottom:4px; }
+  .doc-card.doc-compact .doc-section .d-line{ font-size:14px; line-height:1.5; padding-left:0; }
+  .doc-code{
+    font-family:'Consolas','Menlo',monospace; font-size:13.5px; line-height:1.7; color:#d4d4d4;
+    background:#1e1e1e; border-radius:10px; padding:14px 18px; white-space:pre-wrap;
+    margin-left:11px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .code-kw{ color:#569cd6; }
+  .code-type{ color:#4ec9b0; }
+  .code-fn{ color:#dcdcaa; }
+  .code-str{ color:#ce9178; }
+  .code-cm{ color:#6a9955; }
+  .code-var{ color:#9cdcfe; }
+  .doc-columns{ display:flex; gap:24px; margin-top:18px; flex:1; }
+
+  /* ---------- Timeline-like list (오늘 정리) ---------- */
+  .why-list{ display:flex; flex-direction:column; gap:20px; margin-top:20px; }
+  .why-item{
+    display:flex; align-items:center; gap:14px; background:var(--white); border-radius:14px;
+    padding:22px 32px; box-shadow:var(--card-shadow); font-size:15px; color:var(--ink-soft); font-weight:600;
+  }
+  .why-item .check{
+    flex:0 0 auto; width:22px; height:22px; border-radius:50%; background:var(--green);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800;
+    box-shadow:0 2px 0 var(--green-dark);
+  }
+
+  /* ---------- Closing ---------- */
+  .break-body{ position:relative; z-index:3; flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .break-eyebrow{ font-family:'Nunito',sans-serif; font-weight:800; font-size:13px; color:var(--ink-faint); letter-spacing:1px; margin-bottom:22px; }
+  .break-hero{ font-family:'Baloo 2',sans-serif !important; font-size:46px !important; font-weight:800 !important; color:#000 !important; line-height:1.35 !important; max-width:840px; margin:0 !important; }
+  .break-hero .emph{ color:var(--blue-dark);
+    background:linear-gradient(180deg, transparent 58%, rgba(255,206,61,.6) 58%); padding:0 4px; }
+  .break-sub{ font-size:16px; color:var(--ink-soft); margin-top:26px; max-width:760px; line-height:1.7; }
+  .break-sub .accent{ color:var(--blue-dark); font-weight:800; }
+
+  /* ---------- Home button ---------- */
+  .home-btn{
+    position:fixed; top:20px; left:24px; z-index:50;
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--white); color:var(--ink); text-decoration:none;
+    font-family:'Baloo 2',sans-serif; font-weight:700; font-size:13px;
+    padding:9px 16px; border-radius:999px; box-shadow:var(--card-shadow);
+  }
+  .home-btn:hover{ box-shadow:var(--card-shadow-lg); }
+
+  /* ---------- Image modal (카드 클릭 > gif 팝업) ---------- */
+  .feature-card[data-modal-img], .feature-card[data-modal-video], .feature-card[data-modal-videos],
+  .doc-card[data-modal-img], .doc-card[data-modal-video], .doc-card[data-modal-videos]{ cursor:pointer; }
+  .img-modal-overlay{
+    position:fixed; inset:0; z-index:200;
+    background:rgba(27,43,58,.75);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .2s ease;
+  }
+  .img-modal-overlay.show{ opacity:1; pointer-events:auto; }
+  .img-modal-card{
+    position:relative; max-width:80vw; max-height:80vh;
+    background:var(--white); border-radius:20px; padding:18px;
+    box-shadow:var(--card-shadow-lg);
+    transform:scale(.92); transition:transform .2s ease;
+  }
+  .img-modal-overlay.show .img-modal-card{ transform:scale(1); }
+  .img-modal-card img{ max-width:100%; max-height:70vh; display:block; border-radius:12px; }
+  .img-modal-card iframe{ width:70vw; max-width:900px; height:39.375vw; max-height:506px; display:block; border:0; border-radius:12px; }
+  .img-modal-close{
+    position:absolute; top:-16px; right:-16px; width:40px; height:40px; border-radius:50%;
+    background:var(--pink-dark); color:#fff; border:none; font-size:18px; font-weight:800; cursor:pointer;
+    box-shadow:var(--card-shadow); display:flex; align-items:center; justify-content:center;
+  }
+  .img-modal-close:hover{ box-shadow:var(--card-shadow-lg); }
+
+  /* ---------- Cursor trail ---------- */
+  #cursorTrail{ position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:9999; }
+
+  /* ---------- Card hover invert ---------- */
+  .feature-card, .step-card, .why-item{
+    transition: background .22s ease, transform .18s ease, box-shadow .18s ease;
+  }
+  .feature-card:hover, .step-card:hover, .why-item:hover{
+    transform:translateY(-3px); box-shadow:var(--card-shadow-lg); cursor:default;
+  }
+  .feature-card:nth-child(4n+1):hover{ background:var(--blue-dark); }
+  .feature-card:nth-child(4n+2):hover{ background:var(--green-dark); }
+  .feature-card:nth-child(4n+3):hover{ background:var(--pink-dark); }
+  .feature-card:nth-child(4n+4):hover{ background:var(--yellow-dark); }
+  .feature-card:hover .feature-num, .feature-card:hover .feature-title, .feature-card:hover .feature-desc, .feature-card:hover .eyebrow{ color:#fff; text-shadow:-1px -1px 0 rgba(0,0,0,.7), 1px -1px 0 rgba(0,0,0,.7), -1px 1px 0 rgba(0,0,0,.7), 1px 1px 0 rgba(0,0,0,.7); }
+
+  .step-card:hover{ background:var(--c); }
+  .step-card:hover .step-icon{ background:#fff; }
+  .step-card:hover .step-label, .step-card:hover .step-title, .step-card:hover .step-desc{ color:#fff; text-shadow:-1px -1px 0 rgba(0,0,0,.7), 1px -1px 0 rgba(0,0,0,.7), -1px 1px 0 rgba(0,0,0,.7), 1px 1px 0 rgba(0,0,0,.7); }
+
+  .why-item:hover{ background:var(--green-dark); color:#fff; text-shadow:-1px -1px 0 rgba(0,0,0,.7), 1px -1px 0 rgba(0,0,0,.7), -1px 1px 0 rgba(0,0,0,.7), 1px 1px 0 rgba(0,0,0,.7); }
+  .why-item:hover .check{ background:#fff; color:var(--green-dark); }
+
+  /* ---------- Entrance animations ---------- */
+  @keyframes fadeUp{ 0%{ opacity:0; transform:translateY(16px); } 100%{ opacity:1; transform:translateY(0); } }
+  @keyframes popIn{ 0%{ opacity:0; transform:scale(.82); } 100%{ opacity:1; transform:scale(1); } }
+  @keyframes drawPath{ to{ stroke-dashoffset:0; } }
+
+  section.present .obj-grid .feature-card{ animation:fadeUp .5s ease-out both; }
+  section.present .obj-grid .feature-card:nth-child(1){ animation-delay:.05s; }
+  section.present .obj-grid .feature-card:nth-child(2){ animation-delay:.15s; }
+  section.present .obj-grid .feature-card:nth-child(3){ animation-delay:.25s; }
+  section.present .obj-grid .feature-card:nth-child(4){ animation-delay:.35s; }
+
+  section.present .grid-2x2 .feature-card{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .grid-2x2 .feature-card:nth-child(1){ animation-delay:.1s; }
+  section.present .grid-2x2 .feature-card:nth-child(2){ animation-delay:.22s; }
+  section.present .grid-2x2 .feature-card:nth-child(3){ animation-delay:.34s; }
+  section.present .grid-2x2 .feature-card:nth-child(4){ animation-delay:.46s; }
+
+  section.present .mini-row .mini-card{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .mini-row .mini-card:nth-child(1){ animation-delay:.1s; }
+  section.present .mini-row .mini-card:nth-child(2){ animation-delay:.26s; }
+  section.present .mini-row .mini-card:nth-child(3){ animation-delay:.42s; }
+
+  .draw-path{ stroke-dasharray:1; stroke-dashoffset:1; }
+  section.present .draw-path{ animation:drawPath .9s ease-out both; }
+  .svg-pop{ opacity:0; transform-box:fill-box; transform-origin:center; }
+  section.present .svg-pop{ animation:popIn .4s cubic-bezier(.34,1.56,.64,1) both; }
+  html.print-pdf .draw-path{ animation:none !important; stroke-dashoffset:0 !important; }
+  html.print-pdf .svg-pop{ animation:none !important; opacity:1 !important; transform:none !important; }
+
+  section.present .card-row > *{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .card-row > *:nth-child(1){ animation-delay:.05s; }
+  section.present .card-row > *:nth-child(2){ animation-delay:.16s; }
+  section.present .card-row > *:nth-child(3){ animation-delay:.27s; }
+  section.present .card-row > *:nth-child(4){ animation-delay:.38s; }
+
+  section.present .check-list .check-item{ animation:fadeUp .45s ease-out both; }
+  section.present .check-list .check-item:nth-child(1){ animation-delay:.03s; }
+  section.present .check-list .check-item:nth-child(2){ animation-delay:.08s; }
+  section.present .check-list .check-item:nth-child(3){ animation-delay:.13s; }
+  section.present .check-list .check-item:nth-child(4){ animation-delay:.18s; }
+  section.present .check-list .check-item:nth-child(5){ animation-delay:.23s; }
+  section.present .check-list .check-item:nth-child(6){ animation-delay:.28s; }
+  section.present .check-list .check-item:nth-child(7){ animation-delay:.33s; }
+  section.present .check-list .check-item:nth-child(8){ animation-delay:.38s; }
+
+  section.present .tip-grid .tip-card{ animation:popIn .45s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .tip-grid .tip-card:nth-child(1){ animation-delay:.02s; }
+  section.present .tip-grid .tip-card:nth-child(2){ animation-delay:.06s; }
+  section.present .tip-grid .tip-card:nth-child(3){ animation-delay:.1s; }
+  section.present .tip-grid .tip-card:nth-child(4){ animation-delay:.14s; }
+  section.present .tip-grid .tip-card:nth-child(5){ animation-delay:.18s; }
+  section.present .tip-grid .tip-card:nth-child(6){ animation-delay:.22s; }
+  section.present .tip-grid .tip-card:nth-child(7){ animation-delay:.26s; }
+  section.present .tip-grid .tip-card:nth-child(8){ animation-delay:.3s; }
+  section.present .tip-grid .tip-card:nth-child(9){ animation-delay:.34s; }
+  section.present .tip-grid .tip-card:nth-child(10){ animation-delay:.38s; }
+
+  section.present .flow > .feature-card{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .flow > .feature-card:nth-child(1){ animation-delay:.05s; }
+  section.present .flow > .feature-card:nth-child(3){ animation-delay:.2s; }
+  section.present .flow > .feature-card:nth-child(5){ animation-delay:.35s; }
+  section.present .flow > .feature-card:nth-child(7){ animation-delay:.5s; }
+
+  section.present .doc-card{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .content > .doc-card:nth-child(1){ animation-delay:.05s; }
+  section.present .content > .doc-card:nth-child(2){ animation-delay:.18s; }
+  section.present .content > .doc-card:nth-child(3){ animation-delay:.31s; }
+
+  section.present .title-stage .pill-tag{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .title-stage .headline-hero{ animation:fadeUp .6s ease-out .15s both; }
+  section.present .title-stage .subline{ animation:fadeUp .6s ease-out .3s both; }
+
+  section.present .step-cards .step-card{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .step-cards .step-card:nth-child(1){ animation-delay:.1s; }
+  section.present .step-cards .step-card:nth-child(2){ animation-delay:.28s; }
+  section.present .step-cards .step-card:nth-child(3){ animation-delay:.46s; }
+  section.present .step-cards .step-card:nth-child(4){ animation-delay:.64s; }
+
+  section.present .why-list .why-item{ animation:fadeUp .5s ease-out both; }
+  section.present .why-list .why-item:nth-child(1){ animation-delay:.05s; }
+  section.present .why-list .why-item:nth-child(2){ animation-delay:.15s; }
+  section.present .why-list .why-item:nth-child(3){ animation-delay:.25s; }
+  section.present .why-list .why-item:nth-child(4){ animation-delay:.35s; }
+  section.present .why-list .why-item:nth-child(5){ animation-delay:.45s; }
+
+  section.present .doc-columns .doc-card{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .doc-columns .doc-card:nth-child(1){ animation-delay:.1s; }
+  section.present .doc-columns .doc-card:nth-child(2){ animation-delay:.28s; }
+
+  section.present .teaser-wrap .teaser-icon{ animation:popIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .teaser-wrap .teaser-question{ animation:fadeUp .6s ease-out .15s both; }
+  section.present .teaser-wrap .teaser-caption{ animation:fadeUp .5s ease-out .35s both; }
+
+  section.present .break-body .break-eyebrow{ animation:fadeUp .5s ease-out both; }
+  section.present .break-body .break-hero{ animation:fadeUp .6s ease-out .15s both; }
+  section.present .break-body .break-sub{ animation:fadeUp .6s ease-out .35s both; }
+
+  /* ---------- Dictionary card (사전적 정의) ---------- */
+  .dict-card{
+    display:flex; flex-direction:column; width:100%; max-width:760px;
+    background:var(--white); border-radius:24px; padding:36px 44px;
+    box-shadow:var(--card-shadow-lg);
+  }
+  .dict-head{
+    display:flex; align-items:baseline; gap:14px; margin-bottom:16px;
+    padding-bottom:14px; border-bottom:2px solid rgba(27,43,58,.1);
+  }
+  .dict-word{ font-family:'Baloo 2',sans-serif; font-weight:800; font-size:30px; color:var(--ink); }
+  .dict-body{ font-size:16px; color:var(--ink); line-height:1.7; }
+
+
+  /* ---------- Week 13 content layouts ---------- */
+  .reveal {
+    font-family: 'Nunito','Malgun Gothic',sans-serif;
+  }
+
+  .reveal h1, .reveal h2, .reveal h3 {
+    text-transform: none;
+  }
+
+  .body-wrap {
+    gap: 16px;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .card-row {
+    display: flex;
+    gap: 22px;
+    flex: 1;
+    align-items: stretch;
+  }
+
+  .card-row > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .feature-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 26px 28px;
+    border-top: 6px solid var(--accent,var(--blue));
+  }
+
+  .card-icon {
+    font-size: 26px;
+  }
+
+  .eyebrow {
+    font-family: 'Baloo 2',sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .3px;
+    color: var(--accent,var(--blue-dark));
+  }
+
+  .doc-card .d-label {
+    font-family: 'Baloo 2',sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--yellow);
+    border-left: 3px solid var(--yellow);
+    padding-left: 8px;
+    margin-bottom: 4px;
+  }
+
+  .doc-card .d-line {
+    font-size: 15px;
+    color: #dfe8ee;
+    line-height: 1.55;
+    padding-left: 11px;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+  }
+
+  .note {
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    line-height: 1.5;
+  }
+
+  .center {
+    text-align: center;
+  }
+
+  .code-layout {
+    display: grid;
+    grid-template-columns: minmax(0,1.5fr) minmax(0,1fr);
+    gap: 24px;
+    flex: 1;
+    min-height: 0;
+    align-items: center;
+  }
+
+  .reveal pre.code {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    box-shadow: var(--card-shadow-lg);
+    background: #18242e;
+    border-radius: 18px;
+    padding: 22px 26px;
+    font: 14px/1.6 Consolas,monospace;
+    color: #e3edf4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+  }
+
+  .code-label {
+    font: 800 13px 'Nunito',sans-serif;
+    color: var(--blue-dark);
+    margin-bottom: 10px;
+  }
+
+  .reveal pre.code.vscode {
+    background: #1e1e1e;
+    color: #d4d4d4;
+  }
+  .reveal pre.code .tok-com { color: #6a9955; }
+  .reveal pre.code .tok-kw { color: #569cd6; }
+  .reveal pre.code .tok-type { color: #4ec9b0; }
+  .reveal pre.code .tok-fn { color: #dcdcaa; }
+  .reveal pre.code .tok-prop { color: #9cdcfe; }
+  .reveal pre.code .tok-str { color: #ce9178; }
+  .reveal pre.code .tok-num { color: #b5cea8; }
+
+
+  .tip-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+    flex: 1;
+    align-content: center;
+  }
+  .tip-card {
+    background: var(--white);
+    border-radius: 16px;
+    box-shadow: var(--card-shadow);
+    border-top: 5px solid var(--accent, var(--blue));
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 7px;
+  }
+  .tip-icon { font-size: 28px; }
+  .tip-key {
+    font-family: 'Baloo 2',sans-serif;
+    font-weight: 800;
+    font-size: 11.5px;
+    letter-spacing: .2px;
+    color: var(--accent, var(--blue-dark));
+    background: rgba(0,0,0,.05);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .tip-title {
+    font-family: 'Baloo 2',sans-serif;
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+  .tip-desc {
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    line-height: 1.4;
+  }
+
+
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .flow > .feature-card {
+    flex: 1;
+  }
+  .arrow {
+    align-self: center;
+    font-size: 24px;
+    color: var(--ink-faint);
+  }
+
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .check-item {
+    background: var(--white);
+    padding: 18px 24px;
+    border-radius: 14px;
+    box-shadow: var(--card-shadow);
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+
+  .check-item b {
+    display: block;
+    color: var(--ink);
+    font-family: 'Baloo 2',sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  html.print-pdf .home-btn,html.print-pdf #cursorTrail {
+    display: none;
+  }
+  html.print-pdf .fragment {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+
+  .reveal .fragment {
+    animation: none !important;
+    transform: scale(.88) translateY(14px);
+    transition: opacity .5s cubic-bezier(.34,1.56,.64,1), transform .5s cubic-bezier(.34,1.56,.64,1);
+  }
+  .reveal .fragment.visible {
+    transform: scale(1) translateY(0);
+  }
+
+  .content > .fragment:nth-child(1) { transition-delay: 0s; }
+  .content > .fragment:nth-child(2) { transition-delay: .08s; }
+  .content > .fragment:nth-child(3) { transition-delay: .16s; }
+  .content > .fragment:nth-child(4) { transition-delay: .24s; }
+
+  .card-row > .fragment:nth-child(1) { transition-delay: 0s; }
+  .card-row > .fragment:nth-child(2) { transition-delay: .08s; }
+  .card-row > .fragment:nth-child(3) { transition-delay: .16s; }
+  .card-row > .fragment:nth-child(4) { transition-delay: .24s; }
+
+  .check-list > .fragment:nth-child(1) { transition-delay: 0s; }
+  .check-list > .fragment:nth-child(2) { transition-delay: .05s; }
+  .check-list > .fragment:nth-child(3) { transition-delay: .1s; }
+  .check-list > .fragment:nth-child(4) { transition-delay: .15s; }
+  .check-list > .fragment:nth-child(5) { transition-delay: .2s; }
+  .check-list > .fragment:nth-child(6) { transition-delay: .25s; }
+  .check-list > .fragment:nth-child(7) { transition-delay: .3s; }
+  .check-list > .fragment:nth-child(8) { transition-delay: .35s; }
+
+  .tip-grid > .fragment:nth-child(1) { transition-delay: 0s; }
+  .tip-grid > .fragment:nth-child(2) { transition-delay: .04s; }
+  .tip-grid > .fragment:nth-child(3) { transition-delay: .08s; }
+  .tip-grid > .fragment:nth-child(4) { transition-delay: .12s; }
+  .tip-grid > .fragment:nth-child(5) { transition-delay: .16s; }
+  .tip-grid > .fragment:nth-child(6) { transition-delay: .2s; }
+  .tip-grid > .fragment:nth-child(7) { transition-delay: .24s; }
+  .tip-grid > .fragment:nth-child(8) { transition-delay: .28s; }
+  .tip-grid > .fragment:nth-child(9) { transition-delay: .32s; }
+  .tip-grid > .fragment:nth-child(10) { transition-delay: .36s; }
+
+  .note.fragment { transition-delay: .4s; }
+
+
+  .q-reveal-shell .section-title.q-rise {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    text-align: center;
+    font-size: 46px !important;
+    z-index: 2;
+    transition: top .6s cubic-bezier(.4,0,.2,1), transform .6s cubic-bezier(.4,0,.2,1), font-size .6s ease, text-align .6s ease;
+  }
+  .q-reveal-shell.revealed .section-title.q-rise {
+    top: 0;
+    transform: translateY(0);
+    text-align: left;
+    font-size: 34px !important;
+  }
+  .q-reveal-shell.revealed .section-title.q-rise .q-break {
+    display: none;
+  }
+  .q-reveal-shell .content {
+    padding-top: 64px;
+  }
+  html.print-pdf .q-reveal-shell .section-title.q-rise {
+    position: relative;
+    top: 0;
+    transform: none;
+    text-align: left;
+    font-size: 34px !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+  .reveal aside.notes {
+    display: none;
+  }
+
+  .crowd-dot {
+    opacity: 1;
+  }
+  section.present .crowd-dot {
+    animation: popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  /* ---------- Week 13 component modifiers ---------- */
+  .reveal pre.ui-tree {
+    margin: 4px 0; width: 100%; box-shadow: none; background: #18242e; color: #e3edf4;
+    border-radius: 12px; padding: 14px 18px; font: 15px/1.6 Consolas,monospace; white-space: pre;
+  }
+  .ui-static { color: #9cdcfe; font-size: 12.5px; }
+  .ui-dyn { color: var(--yellow); font-size: 12.5px; font-weight: 700; }
+  [data-modal-html] { cursor: pointer; }
+  .modal-html { width: 70vw; max-width: 980px; padding: 10px 8px 4px; }
+  .modal-html-title { font-family: 'Baloo 2',sans-serif; font-weight: 800; font-size: 26px; color: var(--ink); margin-bottom: 16px; }
+  .modal-html-title .emph { color: var(--blue-dark); background: linear-gradient(180deg, transparent 58%, rgba(255,206,61,.6) 58%); padding: 0 4px; }
+  .modal-html { font-family: 'Nunito','Malgun Gothic',sans-serif; color: var(--ink); }
+  .modal-html .cmp-table {
+    width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 14px; overflow: hidden;
+    border: 1px solid rgba(27,43,58,.12);
+  }
+  .modal-html .cmp-table th, .modal-html .cmp-table td {
+    border-bottom: 1px solid rgba(27,43,58,.1); text-align: left; vertical-align: middle;
+    font-size: 16px; line-height: 1.5; padding: 14px 18px; color: var(--ink);
+  }
+  .modal-html .cmp-table th { background: var(--ink); color: #fff; font-family: 'Baloo 2',sans-serif; font-size: 17px; }
+  .modal-html .cmp-table td:first-child { width: 190px; font-family: 'Baloo 2',sans-serif; font-weight: 700; color: var(--blue-dark); background: rgba(31,155,224,.06); }
+  .modal-html .cmp-table tr:last-child td { border-bottom: none; }
+  .modal-sub { font-size: 13px; color: var(--ink-faint); }
+  .modal-note { margin-top: 14px; font-size: 15px; color: var(--ink-soft); line-height: 1.6; }
+  .why-item .emph {
+    color: var(--blue-dark); font-weight: 800;
+    background: linear-gradient(180deg, transparent 58%, rgba(255,206,61,.6) 58%); padding: 0 4px;
+  }
+  .why-item:hover .emph { color: #fff; }
+  .tip-grid.cols-3 { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .tip-grid.cols-4 { grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .tip-grid.cols-3 .tip-card { padding: 20px 18px; }
+  .tip-grid.cols-3 .tip-key { font-size: 13px; }
+  .tip-grid.cols-3 .tip-title { font-size: 20px; }
+  .tip-grid.cols-3 .tip-desc { font-size: 13px; }
+  .tip-grid.tall .tip-card { padding: 26px 18px; gap: 10px; }
+  .tip-grid.tall .tip-icon { font-size: 34px; }
+  .tip-grid.tall .tip-key { font-size: 13px; padding: 4px 12px; }
+  .tip-grid.tall .tip-title { font-size: 18px; }
+  .tip-grid.tall .tip-desc { font-size: 14px; line-height: 1.55; }
+
+  .reveal pre.code.code-md { font-size: 15px; }
+  .reveal pre.code.code-sm { font-size: 13px; line-height: 1.5; padding: 18px 22px; }
+  .reveal pre.code.code-xs { font-size: 12.5px; line-height: 1.55; padding: 16px 20px; }
+  .reveal pre.code.code-xxs { font-size: 11.5px; line-height: 1.38; padding: 12px 16px; }
+  .code-compare .code-label { margin-bottom: 6px; }
+  .reveal pre.code .hl { background: rgba(255,206,61,.18); box-shadow: inset 3px 0 0 var(--yellow); }
+
+  .code-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; min-height: 0; }
+
+  .reveal table.cmp-table {
+    width: 100%; margin: 0; border-collapse: separate; border-spacing: 0;
+    background: var(--white); border-radius: 18px; overflow: hidden; box-shadow: var(--card-shadow-lg);
+  }
+  .reveal table.cmp-table th, .reveal table.cmp-table td {
+    border: none; border-bottom: 1px solid rgba(27,43,58,.1);
+    padding: 18px 24px; font-size: 17px; line-height: 1.5; color: var(--ink); text-align: left; vertical-align: middle;
+  }
+  .reveal table.cmp-table th { background: var(--ink); color: #fff; font-family: 'Baloo 2',sans-serif; font-size: 18px; }
+  .reveal table.cmp-table td:first-child { font-family: 'Baloo 2',sans-serif; font-weight: 700; color: var(--blue-dark); background: rgba(31,155,224,.06); width: 140px; }
+  .reveal table.cmp-table tr:last-child td { border-bottom: none; }
+
+  .mem-wrap { display: grid; grid-template-columns: 300px 1fr; gap: 30px; align-items: center; }
+  .mem-flow { display: flex; flex-direction: column; gap: 14px; }
+  .mem-step {
+    display: flex; align-items: center; gap: 12px; background: var(--white); border-radius: 14px;
+    padding: 14px 18px; box-shadow: var(--card-shadow); font-size: 14.5px; color: var(--ink-soft);
+  }
+  .mem-step span {
+    flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--blue-dark); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px;
+  }
+  .mem-ram { background: var(--white); border-radius: 18px; padding: 18px 24px; box-shadow: var(--card-shadow-lg); display: flex; flex-direction: column; gap: 10px; }
+  .mem-ram-title { font-family: 'Baloo 2',sans-serif; font-weight: 800; font-size: 18px; color: var(--ink); }
+  .mem-row { display: flex; align-items: center; gap: 22px; }
+  .mem-block {
+    flex: 0 0 200px; height: 46px; border-radius: 6px; background: var(--m); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2',sans-serif; font-weight: 700; font-size: 18px;
+  }
+  .mem-block.tall { height: 84px; }
+  .mem-desc { font-size: 15px; color: var(--ink-soft); line-height: 1.5; }
+  .mem-desc b { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<a class="home-btn" href="index.html">← Course Home</a>
+
+<canvas id="cursorTrail"></canvas>
+
+<div class="img-modal-overlay" id="imgModalOverlay">
+  <div class="img-modal-card">
+    <button class="img-modal-close" id="imgModalClose">✕</button>
+    <img id="imgModalImg" src="" alt="예시 이미지">
+    <iframe id="imgModalVideo" src="" style="display:none;" title="예시 영상" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    <div id="imgModalHtml" class="modal-html" style="display:none;"></div>
+  </div>
+</div>
+
+<div class="reveal">
+  <div class="slides">
+
+    <section>
+      <div class="slide-shell title-stage">
+        <div class="cloud" style="width:130px;height:72px;top:60px;left:12%;animation-duration:15s;"></div>
+        <div class="title-main">
+          <div class="title-copy">
+            <div class="pill-tag">⚡ OPTIMIZATION</div>
+            <h1 class="headline-hero">Optimize It!</h1>
+            <div class="subline">Capstone Game Engine · 13주차 · 다양한 최적화 처리</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="01">
+        <div class="body-wrap">
+          <h2 class="section-title">오늘은 <span class="emph">이렇게</span> 진행할게요.</h2>
+          <div class="content">
+            <div class="step-cards">
+              <div class="step-card" style="--c:var(--pink-dark);">
+                <div class="step-icon">⚖️</div>
+                <div class="step-label">PART 1 · 토론</div>
+                <div class="step-title">계획 경제 vs. 시장 경제</div>
+                <div class="step-desc">지난 주 예고했던 질문,<br>함께 짚어봐요</div>
+              </div>
+              <div class="step-card" style="--c:var(--grass-dark);">
+                <div class="step-icon">🎯</div>
+                <div class="step-label">PART 2 · 개요</div>
+                <div class="step-title">최적화란?</div>
+                <div class="step-desc">한정된 자원을 잘 나눠 쓰는 것,<br>그리고 왜 해야 하는지</div>
+              </div>
+              <div class="step-card" style="--c:var(--blue-dark);">
+                <div class="step-icon">⚙️</div>
+                <div class="step-label">PART 3 · 엔진</div>
+                <div class="step-title">CPU · GPU · Memory · Network</div>
+                <div class="step-desc">자원별로 무엇을 보고,<br>어떻게 확인하는지</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="02">
+        <div class="break-body">
+          <div class="break-eyebrow">PART 1 · 토론</div>
+          <h2 class="break-hero">지난 주 예고했던,<br>그 <span class="emph">질문</span> 함께 봐요</h2>
+          <div class="break-sub">각자 어느 쪽을 골랐는지, 어떤 기준으로 판단했는지 이야기해요.</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="03">
+        <div class="body-wrap">
+          <div class="teaser-wrap">
+            <div class="power-emoji" style="font-size:150px;">⚖️</div>
+            <div class="teaser-question small">전체주의 <span class="emph">계획 경제</span> vs. 자유로운 <span class="emph">시장 경제</span></div>
+            <div class="teaser-caption mono">중앙 통제와 효율 vs. 자율성과 다양성</div>
+            <div class="teaser-caption">자원이 한정되어 있다면, 누가 · 언제 · 얼마나 쓸지는 어떻게 정하는 게 좋을까요?</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="04">
+        <div class="break-body">
+          <div class="break-eyebrow">PART 2 · 개요</div>
+          <h2 class="break-hero">게임 안에도<br><span class="emph">한정된 자원</span>이 있어요.</h2>
+          <div class="break-sub">CPU · GPU · 메모리 · 네트워크.<br>누가, 언제, 얼마나 쓰게 할지 정하는 것 — 오늘 이야기할 <span class="accent">최적화</span>예요.</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="05">
+        <div class="body-wrap">
+          <!--h2 class="section-title">개요 # 01. <span class="emph">최적화</span>란?</h2-->
+          <div class="content" style="align-items:center; gap:28px;">
+            <div class="dict-card">
+              <div class="dict-head">
+                <div class="dict-word">최적화</div>
+                <div class="eyebrow" style="font-size:14px;">Optimization</div>
+              </div>
+              <div class="dict-body" style="font-size:22px;">제한된 자원을 효율적으로 활용하여, 성능을 극대화 하는 것.<br>혹은, 그 과정.</div>
+            </div>
+            <div class="tip-grid cols-4" style="width:100%; max-width:860px; flex:0 0 auto;">
+              <div class="tip-card" style="--accent:var(--blue-dark);">
+                <div class="tip-icon">🧠</div>
+                <div class="tip-key">CPU</div>
+                <div class="tip-title">계산</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--pink-dark);">
+                <div class="tip-icon">🎨</div>
+                <div class="tip-key">GPU</div>
+                <div class="tip-title">그리기</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--grass-dark);">
+                <div class="tip-icon">💾</div>
+                <div class="tip-key">Memory</div>
+                <div class="tip-title">기억 · 보관</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--yellow-dark);">
+                <div class="tip-icon">📡</div>
+                <div class="tip-key">Network</div>
+                <div class="tip-title">주고받기</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="06">
+        <div class="body-wrap">
+          <h2 class="section-title"><span class="emph">무엇을</span> 목적으로?</h2>
+          <div class="content" style="justify-content:flex-start;">
+            <div class="why-list" style="margin-top:0; gap:14px;">
+              <div class="why-item"><span class="check">✓</span>부드러운 프레임 ( FPS ) / 빠른 로딩 / 낮은 입력 지연 을 통한<span class="emph">사용자 경험</span>향상.</div>
+              <div class="why-item"><span class="check">✓</span>낮은 사양의 디바이스에서 원활한 동작을 통한<span class="emph">사용자 범위</span>증가.</div>
+              <div class="why-item"><span class="check">✓</span>유저 이탈 방지 / 긍정적 피드백 유도 / 다운로드 증가로<span class="emph">상업적 성공</span>.</div>
+              <div class="why-item"><span class="check">✓</span>장기적으로 유지보수 비용 절감으로<span class="emph">개발 효율성</span>증가.</div>
+              <div class="why-item"><span class="check">✓</span>배터리 / 네트워크 사용량 감소를 통한<span class="emph">친환경성</span>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="07">
+        <div class="break-body">
+          <div class="break-eyebrow">PART 3 · 엔진</div>
+          <h2 class="break-hero">자원별로 <span class="emph">하나씩</span> 볼게요.</h2>
+          <div class="break-sub">CPU → GPU → Memory → Network<br>각각 <span class="accent">무엇을 줄이고</span>, <span class="accent">어디서 확인하는지</span>가 핵심이에요.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CPU ===================== -->
+
+    <section>
+      <div class="slide-shell" data-page="08">
+        <div class="body-wrap">
+          <h2 class="section-title"><span class="emph">CPU</span> 최적화 # 01.</h2>
+          <div class="content">
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">스크립트 최적화</div>
+              <div class="d-line" style="font-size:19px;">- 불필요한 update 제거 / 수정.<br>- Job System / Burst Compiler 활용.</div>
+            </div>
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">캐싱 / 오브젝트 풀링</div>
+              <div class="d-line" style="font-size:19px;">- 반복 사용되는 것들의 캐싱.<br>- 정말 자주 생성 / 파괴가 요구되는 오브젝트 풀링.<br>- 동적 리소스 로딩 최소화.</div>
+            </div>
+            <div class="note center">오브젝트 풀링과 리소스 매니저는 6주차(PlayPooled)에서 이미 다뤘어요. Job System / Burst는 "여러 일을 나눠서 동시에, 더 빠른 코드로" 정도로만 알아두면 충분해요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="09">
+        <div class="body-wrap">
+          <h2 class="section-title">CPU 최적화 # 02. <span class="emph">Update</span> 와 친구들</h2>
+          <div class="content">
+            <div class="code-layout">
+              <pre class="code vscode code-md"><span class="tok-kw">public class</span> <span class="tok-type">NotGood</span> : <span class="tok-type">MonoBehaviour</span>
+{
+    <span class="tok-kw">public</span> <span class="tok-type">Transform</span> player;
+    <span class="tok-kw">public</span> <span class="tok-type">NpcAI</span>[] npcAIs;
+
+    <span class="tok-kw">private void</span> <span class="tok-fn">Update</span>()
+    {
+        <span class="tok-kw">foreach</span> (<span class="tok-type">NpcAI</span> npcAI <span class="tok-kw">in</span> npcAIs)
+        {
+            <span class="tok-com">// 무엇을 할지 조건 확인 및 상태 전이 등</span>
+            npcAI.<span class="tok-fn">DecideState</span>(player.<span class="tok-prop">position</span>);
+            <span class="tok-type">Debug</span>.<span class="tok-fn">Log</span>(<span class="tok-str">$"{npcAI.name} : {npcAI.State}"</span>);
+        }
+    }
+}</pre>
+              <div class="stack">
+                <div class="doc-card">
+                  <div class="d-label">무엇이 문제일까요?</div>
+                  <div class="d-line">60 FPS 라면 1초에 60번.<br>모든 NPC 가 <b>"이제 뭘 할까?"</b>를 다시 고민해요.</div>
+                </div>
+                <div class="doc-card">
+                  <div class="d-label">정말 매 프레임 필요할까?</div>
+                  <div class="d-line">사람도 0.016초마다 마음을 바꾸진 않죠.<br>이동 · 애니메이션은 매 프레임,<br><b>상태 · 행동 판단</b>은 1초에 몇 번이면 충분해요.<br>저렇게 <b>Debug.Log</b> 만 찍는 것도 생각보다 비싼요.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="10">
+        <div class="body-wrap">
+          <h2 class="section-title">CPU 최적화 # 02. 비동기를 통한 <span class="emph">주기 조절</span></h2>
+          <div class="content">
+            <div class="code-layout">
+              <pre class="code vscode code-sm"><span class="tok-kw">public class</span> <span class="tok-type">NpcManager</span> : <span class="tok-type">MonoBehaviour</span>
+{
+    <span class="tok-kw">public</span> <span class="tok-type">Transform</span> player;  <span class="tok-com">// 플레이어</span>
+    <span class="tok-kw">public</span> <span class="tok-type">NpcAI</span>[] npcAIs;   <span class="tok-com">// 판단할 NPC 들</span>
+
+    <span class="tok-kw">private void</span> <span class="tok-fn">Start</span>() => <span class="tok-fn">StartCoroutine</span>(<span class="tok-fn">ThinkLoop</span>());
+
+    <span class="tok-kw">private</span> <span class="tok-type">IEnumerator</span> <span class="tok-fn">ThinkLoop</span>()
+    {
+        <span class="tok-kw">while</span> (<span class="tok-kw">true</span>)
+        {
+            <span class="tok-kw">foreach</span> (<span class="tok-type">NpcAI</span> npcAI <span class="tok-kw">in</span> npcAIs)
+            {
+                npcAI.<span class="tok-fn">DecideState</span>(player.<span class="tok-prop">position</span>);
+                <span class="tok-type">Debug</span>.<span class="tok-fn">Log</span>(<span class="tok-str">$"{npcAI.name} : {npcAI.State}"</span>);
+            }
+<span class="hl">            <span class="tok-kw">yield return new</span> <span class="tok-type">WaitForSeconds</span>(<span class="tok-num">0.2f</span>);</span>
+        }
+    }
+}</pre>
+              <div class="stack">
+                <div class="doc-card">
+                  <div class="d-label">달라진 점</div>
+                  <div class="d-line">Update 대신 코루틴으로, <b>0.2초마다</b>(1초에 5번) 판단.<br>60 FPS 기준 산술적인 부하가 1/12 로 줄었어요.</div>
+                </div>
+                <!--div class="doc-card">
+                  <div class="d-label">생각해볼 것</div>
+                  <div class="d-line">NPC 마다 각자 Update 를 도는 대신, 매니저 하나가 정해진 주기로 모아서 처리해요. 오늘 토론의 <b>계획</b>과 <b>자율</b> 중 어느 쪽에 가까울까요?</div>
+                </div-->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="11">
+        <div class="body-wrap">
+          <h2 class="section-title">CPU 최적화 # 03. Update 와 <span class="emph">비동기</span> 차이</h2>
+          <div class="content">
+            <table class="cmp-table">
+              <thead>
+                <tr><th>구분</th><th>Update 메서드</th><th>비동기 처리 (코루틴)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>실행 방식</td><td>매 프레임마다 고정 호출</td><td>특정 조건이나 대기 시간 후 실행 가능</td></tr>
+                <tr><td>성능</td><td>매 프레임 호출되어 CPU 부하 가능</td><td>호출 / 대기 등 다양한 조건 처리에 따라 CPU 부하 조절 가능</td></tr>
+                <tr><td>구현</td><td>Update 메서드 안에 작성</td><td>코루틴 호출 및 반복 처리 구현 필요</td></tr>
+                <tr><td>기타</td><td>기본 MonoBehaviour 만 사용</td><td>스케쥴 등을 위한 추가 리소스 필요</td></tr>
+              </tbody>
+            </table>
+            <div class="note center">Update 가 나쁜 게 아니에요 — 입력 처리처럼 <b>정말 매 프레임 필요한 일</b>은 Update 에, 아닌 일은 주기를 조절해요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="12">
+        <div class="body-wrap">
+          <h2 class="section-title">CPU 최적화 # 04. <span class="emph">캐싱</span></h2>
+          <div class="content">
+            <div class="code-compare">
+              <div>
+                <div class="code-label">BEFORE</div>
+                <pre class="code vscode code-xxs"><span class="tok-kw">public class</span> <span class="tok-type">NpcManager</span> : <span class="tok-type">MonoBehaviour</span>
+{
+    <span class="tok-kw">public</span> <span class="tok-type">Transform</span> player;  <span class="tok-com">// 플레이어</span>
+    <span class="tok-kw">public</span> <span class="tok-type">NpcAI</span>[] npcAIs;   <span class="tok-com">// 판단할 NPC 들</span>
+
+    <span class="tok-kw">private void</span> <span class="tok-fn">Start</span>() => <span class="tok-fn">StartCoroutine</span>(<span class="tok-fn">ThinkLoop</span>());
+    
+    <span class="tok-kw">private</span> <span class="tok-type">IEnumerator</span> <span class="tok-fn">ThinkLoop</span>()
+    {
+        <span class="tok-kw">while</span> (<span class="tok-kw">true</span>)
+        {
+            <span class="tok-kw">foreach</span> (<span class="tok-type">NpcAI</span> npcAI <span class="tok-kw">in</span> npcAIs)
+            {
+                npcAI.<span class="tok-fn">DecideState</span>(player.<span class="tok-prop">position</span>);
+                <span class="tok-type">Debug</span>.<span class="tok-fn">Log</span>(<span class="tok-str">$"{npcAI.name} : {npcAI.State}"</span>);
+            }
+            <span class="tok-kw">yield return new</span> <span class="tok-type">WaitForSeconds</span>(<span class="tok-num">0.2f</span>);
+        }
+    }
+}</pre>
+              </div>
+              <div>
+                <div class="code-label">AFTER</div>
+                <pre class="code vscode code-xxs"><span class="tok-kw">public class</span> <span class="tok-type">NpcManager</span> : <span class="tok-type">MonoBehaviour</span>
+{
+    <span class="tok-kw">public</span> <span class="tok-type">Transform</span> player;  <span class="tok-com">// 플레이어</span>
+    <span class="tok-kw">public</span> <span class="tok-type">NpcAI</span>[] npcAIs;   <span class="tok-com">// 판단할 NPC 들</span>
+    <span class="tok-kw">private void</span> <span class="tok-fn">Start</span>()
+    {
+        <span class="tok-fn">StartCoroutine</span>(<span class="tok-fn">ThinkLoop</span>());
+    }
+    <span class="tok-kw">private</span> <span class="tok-type">IEnumerator</span> <span class="tok-fn">ThinkLoop</span>()
+    {
+<span class="hl">        <span class="tok-kw">int</span> npcAIsCount = npcAIs.<span class="tok-prop">Length</span>;
+        <span class="tok-type">WaitForSeconds</span> _think = <span class="tok-kw">new</span> <span class="tok-type">WaitForSeconds</span>(<span class="tok-num">0.2f</span>);</span>
+        <span class="tok-kw">while</span> (<span class="tok-kw">true</span>)
+        {
+<span class="hl">            <span class="tok-type">Vector3</span> playerPos = player.<span class="tok-prop">position</span>;
+            <span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; npcAIsCount; i++)
+            {
+                <span class="tok-type">NpcAI</span> npcAI = npcAIs[i];
+                npcAI.<span class="tok-fn">DecideState</span>(playerPos);
+                <span class="tok-type">Debug</span>.<span class="tok-fn">Log</span>(<span class="tok-str">$"{npcAI.name} : {npcAI.State}"</span>);
+            }</span>
+<span class="hl">            <span class="tok-kw">yield return</span> _think;</span>
+        }
+    }
+}</pre>
+              </div>
+            </div>
+            <div class="note center">반복마다 새로 만들거나 다시 구하던 값을 <b>한 번만 만들어두고 재사용</b>해요. 특히 <b>new WaitForSeconds</b> 를 매번 만들면 쓰레기(GC 대상)가 계속 쌓여요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="13">
+        <div class="body-wrap">
+          <h2 class="section-title">CPU 최적화 # 05. 확인 ( <span class="emph">Profiler</span> )</h2>
+          <div class="chip-tag" style="align-self:flex-start;margin-top:-8px;">Window → Analysis → <b>Profiler</b></div>
+          <div class="content">
+            <div class="tip-grid cols-4 tall">
+              <div class="tip-card" style="--accent:var(--blue-dark);">
+                <div class="tip-icon">📈</div>
+                <div class="tip-key">CPU Usage</div>
+                <div class="tip-title">프레임 그래프</div>
+                <div class="tip-desc">16ms 선 = 60FPS, 33ms 선 = 30FPS.<br>선 위로 튀는 곳이 끊기는 프레임이에요.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--grass-dark);">
+                <div class="tip-icon">🧩</div>
+                <div class="tip-key">Category</div>
+                <div class="tip-title">무엇이 시간을 썼나</div>
+                <div class="tip-desc">Rendering · Scripts · Physics · Animation · GarbageCollector · UI 색으로 구분해요.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--pink-dark);">
+                <div class="tip-icon">🕒</div>
+                <div class="tip-key">Timeline</div>
+                <div class="tip-title">한 프레임 들여다보기</div>
+                <div class="tip-desc">튀는 프레임을 클릭하면, Main Thread 에서 어떤 함수가 얼마나 걸렸는지 보여줘요.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--yellow-dark);">
+                <div class="tip-icon">🔬</div>
+                <div class="tip-key">Deep Profile</div>
+                <div class="tip-title">더 깊게</div>
+                <div class="tip-desc">내 스크립트 함수 단위까지 측정해요. 대신 그만큼 느려지니 필요할 때만 켜요.</div>
+              </div>
+            </div>
+            <div class="note center"><b>감으로 고치지 말고, 재고 나서 고쳐요.</b> 수정 전후를 같은 장면에서 비교하는 습관이 중요해요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== GPU ===================== -->
+
+    <section>
+      <div class="slide-shell" data-page="14">
+        <div class="body-wrap">
+          <h2 class="section-title"><span class="emph">GPU</span> 최적화 # 01.</h2>
+          <div class="content">
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">GPU 최적화?</div>
+              <div class="d-line" style="font-size:19px;">프레임을 안정적으로 유지하고 렌더링 과정을 효율적으로 만드는 것.</div>
+            </div>
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">최적화를 위한 접근</div>
+              <div class="d-line" style="font-size:19px;">- GPU는 렌더링 작업 시 CPU와 병렬로 동작.<br>- GPU 병목은 CPU 의 동작에도 영향을 줌.<br>- 원활한 앱 동작을 위해 GPU 최적화 필요.<br>- 복잡한 신 구조 / 과도한 폴리곤들 / 무분별한 텍스쳐 / 비효율적 쉐이더</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="15">
+        <div class="body-wrap">
+          <h2 class="section-title">GPU 최적화 # 02. <span class="emph">Draw Call</span> 최적화</h2>
+          <div class="content">
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">Draw Call ?</div>
+              <div class="d-line" style="font-size:19px;">- GPU가 오브젝트를 렌더링하기 위한 명령.<br>- 호출 수가 많을수록 성능 저하 발생.</div>
+            </div>
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">어떻게?</div>
+              <div class="d-line" style="font-size:19px;">- 움직이지 않는 오브젝트를 병합 ( Static Batching ).<br>- 움직이는 오브젝트 병합 ( Dynamic Batching ).<br>- 동일 오브젝트를 여러 인스턴스로 렌더링 ( GPU Instancing ).<br>- 같은 머티리얼을 사용하는 오브젝트끼리 공유 ( Material Share ).</div>
+            </div>
+            <div class="note center">택배로 비유하면, 물건 100개를 100번 따로 보내는 대신 한 상자에 묶어서 보내는 거예요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="16">
+        <div class="body-wrap">
+          <h2 class="section-title">GPU 최적화 # 03. 확인 ( <span class="emph">Stats</span> )</h2>
+          <div class="chip-tag" style="align-self:flex-start;margin-top:-8px;">Game 뷰 우측 상단 → <b>Stats</b></div>
+          <div class="content">
+            <div class="tip-grid cols-3">
+              <div class="tip-card" style="--accent:var(--blue-dark);">
+                <div class="tip-icon">⏱️</div>
+                <div class="tip-key">FPS / CPU main</div>
+                <div class="tip-title">137.0 FPS (7.3ms)</div>
+                <div class="tip-desc">한 프레임에 걸린 시간이에요.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--pink-dark);">
+                <div class="tip-icon">📦</div>
+                <div class="tip-key">Batches</div>
+                <div class="tip-title">384</div>
+                <div class="tip-desc">실제로 GPU 에 보낸 묶음 수. 적을수록 좋아요.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--grass-dark);">
+                <div class="tip-icon">🗜️</div>
+                <div class="tip-key">Saved by batching</div>
+                <div class="tip-title">530</div>
+                <div class="tip-desc">배칭으로 아낀 Draw Call 수예요.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--yellow-dark);">
+                <div class="tip-icon">🎨</div>
+                <div class="tip-key">SetPass calls</div>
+                <div class="tip-title">130</div>
+                <div class="tip-desc">머티리얼 · 쉐이더 교체 횟수. Material Share 로 줄여요.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--blue);">
+                <div class="tip-icon">🔺</div>
+                <div class="tip-key">Tris / Verts</div>
+                <div class="tip-title">629.4k / 877.2k</div>
+                <div class="tip-desc">화면에 그린 폴리곤 · 꼭짓점 수예요.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--pink);">
+                <div class="tip-icon">🌑</div>
+                <div class="tip-key">Shadow casters</div>
+                <div class="tip-title">390</div>
+                <div class="tip-desc">그림자를 만드는 오브젝트 수예요.</div>
+              </div>
+            </div>
+            <div class="note center">숫자는 예시 화면 기준이에요. 정답 숫자가 있는 게 아니라, <b>수정 전후로 얼마나 줄었는지</b>를 비교해요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="17">
+        <div class="body-wrap">
+          <h2 class="section-title">GPU 최적화 # 04. <span class="emph">살펴봐야 할</span> 것들</h2>
+          <div class="content">
+            <div class="tip-grid cols-4 tall">
+              <div class="tip-card" style="--accent:var(--blue-dark);">
+                <div class="tip-icon">🧩</div>
+                <div class="tip-key">Sprite Atlas</div>
+                <div class="tip-desc">Sprite Atlas 를 사용해 Draw Call 감소.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--grass-dark);">
+                <div class="tip-icon">🔭</div>
+                <div class="tip-key">Mipmap / LOD</div>
+                <div class="tip-desc">Mipmap / LOD 를 사용해 연산 감소.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--pink-dark);">
+                <div class="tip-icon">🖌️</div>
+                <div class="tip-key">Shader</div>
+                <div class="tip-desc">쉐이더 최적화 ( 불필요한 것들 제거 ).</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--yellow-dark);">
+                <div class="tip-icon">💡</div>
+                <div class="tip-key">Light</div>
+                <div class="tip-desc">Light 최적화 ( Lightmap / Dynamic ).</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--blue);">
+                <div class="tip-icon">🎥</div>
+                <div class="tip-key">Camera</div>
+                <div class="tip-desc">Culling 등 카메라 최적화.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--grass);">
+                <div class="tip-icon">🌈</div>
+                <div class="tip-key">Post Processing</div>
+                <div class="tip-desc">Post Processing 최적화.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--pink);">
+                <div class="tip-icon">🎆</div>
+                <div class="tip-key">Particle</div>
+                <div class="tip-desc">Particle 최적화 ( Instance 처리 ).</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--ink-soft);" data-modal-html="tplShadow">
+                <div class="tip-icon">🌑</div>
+                <div class="tip-key">Shadow</div>
+                <div class="tip-desc">그림자 품질 관리<br>( Resolution / Cascade ).</div>
+                <template id="tplShadow">
+                  <div class="modal-html-title">🌑 그림자 설정은 <span class="emph">어디</span>에 있을까요?</div>
+                  <table class="cmp-table">
+                    <thead><tr><th>위치</th><th>설정</th><th>비고</th></tr></thead>
+                    <tbody>
+                      <tr><td>Light 컴포넌트</td><td>Shadow Type ( 없음 / Hard / Soft ), Strength, Bias</td><td>라이트마다 그림자 켜기 / 끄기</td></tr>
+                      <tr><td>URP Asset → Shadows</td><td><b>Max Distance, Cascade Count, Main Light Shadow Resolution</b></td><td>"Resolution / Cascade" 는 여기서 조절해요<br><span class="modal-sub">( Built-in : Project Settings → Quality → Shadows )</span></td></tr>
+                      <tr><td>Mesh Renderer</td><td>Cast Shadows / Receive Shadows</td><td>오브젝트마다 설정 — Stats 의 Shadow casters 를 줄이는 곳</td></tr>
+                    </tbody>
+                  </table>
+                  <div class="modal-note">Cascade 는 <b>Directional Light</b> 그림자에만 쓰이는 개념이지만, 조절은 파이프라인 에셋에서 해요.</div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="18">
+        <div class="body-wrap">
+          <h2 class="section-title">GPU 최적화 # 05. 확인 ( <span class="emph">Frame Debugger</span> )</h2>
+          <div class="chip-tag" style="align-self:flex-start;margin-top:-8px;">Window → Analysis → <b>Frame Debugger</b></div>
+          <div class="content">
+            <div class="flow">
+              <div class="feature-card" style="--accent:var(--blue);">
+                <div class="eyebrow">STEP 1</div>
+                <div class="feature-title" style="font-size:22px;">Enable</div>
+                <div class="feature-desc" style="font-size:17px;">플레이 중 Enable 을 누르면, 그 순간의 한 프레임이 멈춰요.</div>
+              </div>
+              <span class="arrow">→</span>
+              <div class="feature-card" style="--accent:var(--grass-dark);">
+                <div class="eyebrow">STEP 2</div>
+                <div class="feature-title" style="font-size:22px;">슬라이더로 이동</div>
+                <div class="feature-desc" style="font-size:17px;">한 프레임을 그리는 과정을 Draw 단위로 하나씩 넘겨볼 수 있어요.</div>
+              </div>
+              <span class="arrow">→</span>
+              <div class="feature-card" style="--accent:var(--pink-dark);">
+                <div class="eyebrow">STEP 3</div>
+                <div class="feature-title" style="font-size:22px;">Draw Mesh 확인</div>
+                <div class="feature-desc" style="font-size:17px;">어떤 오브젝트가, 어떤 순서로, 왜 따로 그려졌는지 확인해요.</div>
+              </div>
+            </div>
+            <div class="note center">예: UI(Canvas.RenderOverlays) 에 Draw Mesh 가 20개씩 줄지어 있다면 → Sprite Atlas 로 묶을 수 있는지 의심해봐요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="19">
+        <div class="body-wrap">
+          <h2 class="section-title">GPU 최적화 # 06. UGUI — <span class="emph">Canvas 분리</span></h2>
+          <div class="chip-tag" style="align-self:flex-start;margin-top:-8px;">정적인 UI 와 동적인 UI 를 <b>다른 Canvas</b> 에</div>
+          <div class="content">
+            <div class="card-row">
+              <div class="feature-card" style="--accent:var(--pink-dark);">
+                <div class="eyebrow" style="font-size:18px;">😬 Canvas 하나에 전부</div>
+                <pre class="ui-tree">Canvas
+ ├ Background     <span class="ui-static">정적</span>
+ ├ Frame          <span class="ui-static">정적</span>
+ ├ HP Bar         <span class="ui-dyn">매 프레임 변함</span>
+ └ Timer Text     <span class="ui-dyn">매 프레임 변함</span></pre>
+                <div class="feature-desc" style="font-size:16px;">Canvas 안에서 <b>하나만 바뀌어도</b>, 그 Canvas 전체를 다시 계산(Rebuild)해요. 타이머 숫자 하나 때문에 배경까지 매번 다시 묶어요.</div>
+              </div>
+              <div class="feature-card" style="--accent:var(--grass-dark);">
+                <div class="eyebrow" style="font-size:18px;">😌 정적 / 동적 분리</div>
+                <pre class="ui-tree">Canvas_Static
+ ├ Background     <span class="ui-static">정적</span>
+ └ Frame          <span class="ui-static">정적</span>
+Canvas_Dynamic
+ ├ HP Bar         <span class="ui-dyn">자주 변함</span>
+ └ Timer Text     <span class="ui-dyn">자주 변함</span></pre>
+                <div class="feature-desc" style="font-size:16px;">자주 바뀌는 것만 따로 모아두면, <b>바뀐 Canvas 만</b> 다시 계산해요. 정적인 쪽은 한 번 만든 결과를 그대로 재사용해요.</div>
+              </div>
+            </div>
+            <div class="note center">Canvas 안에 Canvas 를 넣어도(Sub Canvas) 같은 효과가 있어요. Profiler 에서 <b>Canvas.BuildBatch</b> 가 자주 튄다면 의심해봐요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Memory ===================== -->
+
+    <section>
+      <div class="slide-shell" data-page="20">
+        <div class="body-wrap">
+          <h2 class="section-title"><span class="emph">Memory</span> 최적화 # 01.</h2>
+          <div class="content" style="justify-content:flex-start;">
+            <div class="why-list" style="margin-top:0;">
+              <div class="why-item"><span class="check">✓</span>디바이스의 메모리는 한정적.</div>
+              <div class="why-item"><span class="check">✓</span>Memory overflow 시 App 혹은 OS 가 이상동작 하거나, 비정상 종료 가능.</div>
+              <div class="why-item"><span class="check">✓</span>각종 로딩 시간을 단축하여, 사용자 경험을 긍정적으로.</div>
+              <div class="why-item"><span class="check">✓</span>Memory 최적화 시 CPU / GPU 의 동작도 원활해질 수 있음.</div>
+            </div>
+            <div class="note center">모바일은 PC 보다 메모리가 훨씬 적고, 백그라운드 앱들과도 나눠 써야 해요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="21">
+        <div class="body-wrap">
+          <h2 class="section-title">Memory 최적화 # 02. 확인 ( <span class="emph">Profiler</span> )</h2>
+          <div class="chip-tag" style="align-self:flex-start;margin-top:-8px;">Profiler → <b>Memory</b> 모듈</div>
+          <div class="content">
+            <div class="code-layout">
+              <div class="doc-card">
+                <div class="d-label">그래프에서 보는 것</div>
+                <div class="d-line"><b>Total Used Memory</b> — 지금 쓰고 있는 전체 메모리<br><b>Texture / Mesh Memory</b> — 텍스쳐 · 메쉬가 차지하는 양<br><b>Object Count</b> — 메모리에 올라온 오브젝트 수<br><b>GC Allocated In Frame</b> — 이번 프레임에 새로 만든 쓰레기</div>
+                <div class="d-label" style="margin-top:16px;">아래 패널에서 보는 것</div>
+                <div class="d-line"><b>Total Memory Breakdown</b> — Managed Heap, Graphics, Audio, Video … 어디에 얼마나 쓰는지 나눠서 보여줘요.</div>
+              </div>
+              <div class="stack">
+                <div class="doc-card">
+                  <div class="d-label">⚠️ 주의</div>
+                  <div class="d-line">에디터에서 잰 메모리는 실제 빌드(기기)와 달라요. 에디터와 Profiler 자체도 메모리를 쓰거든요.</div>
+                </div>
+                <div class="doc-card">
+                  <div class="d-label">그래서</div>
+                  <div class="d-line">정확히 보려면 기기에 빌드해서 Profiler 를 연결해요.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="22">
+        <div class="body-wrap">
+          <h2 class="section-title">Memory 최적화 # 03. <span class="emph">메모리 구조</span></h2>
+          <div class="content">
+            <div class="mem-wrap">
+              <div class="mem-flow">
+                <div class="mem-step"><span>1</span>프로그램 실행 명령 → <b>OS</b></div>
+                <div class="mem-step"><span>2</span>저장소(HDD)의 프로그램을 <b>메모리에 로드</b></div>
+                <div class="mem-step"><span>3</span><b>CPU</b> 가 프로그램 코드를 실행</div>
+              </div>
+              <div class="mem-ram">
+                <div class="mem-ram-title">RAM</div>
+                <div class="mem-row"><div class="mem-block" style="--m:#3d8ef0;">Code</div><div class="mem-desc"><b>코드 영역</b> : 실행할 프로그램의 코드</div></div>
+                <div class="mem-row"><div class="mem-block" style="--m:#4caf3d;">Data</div><div class="mem-desc"><b>데이터 영역</b> : 전역 변수, 정적 변수</div></div>
+                <div class="mem-row"><div class="mem-block tall" style="--m:#e0452f;">Heap ↓</div><div class="mem-desc"><b>힙 영역</b> : 동적할당, 런 타임에 크기 결정</div></div>
+                <div class="mem-row"><div class="mem-block" style="--m:#f0b429;">Stack ↑</div><div class="mem-desc"><b>스택 영역</b> : 지역변수, 매개변수, 포인터<br>컴파일 타임에 크기 결정</div></div>
+              </div>
+            </div>
+            <div class="note center">C# 에서 <b>new</b> 로 만든 객체는 Heap 에 쌓이고, 안 쓰게 되면 GC(가비지 컬렉터)가 치워요. 이 청소가 한 번에 몰리면 게임이 순간 멈칫해요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="23">
+        <div class="body-wrap">
+          <h2 class="section-title">Memory 최적화 # 04.</h2>
+          <div class="content">
+            <div class="doc-card">
+              <div class="d-label" style="font-size:22px;">에셋 관리</div>
+              <div class="d-line" style="font-size:18px;">텍스쳐 / 오디오 소스 / 애니메이션 / 폰트 관리.</div>
+            </div>
+            <div class="doc-card">
+              <div class="d-label" style="font-size:22px;">로드 / 언로드 관리</div>
+              <div class="d-line" style="font-size:18px;">- 비동기 로드 활용.<br>- 사용하지 않는 것은 언로드.</div>
+            </div>
+            <div class="doc-card">
+              <div class="d-label" style="font-size:22px;">GC 최적화</div>
+              <div class="d-line" style="font-size:18px;">- 동적 객체 할당 최소화.<br>- 풀링 활용.<br>- Boxing / Unboxing 최소화. <span style="opacity:.7;">( int 같은 값을 object 로 감쌌다 풀었다 하면, 그때마다 Heap 에 쓰레기가 생겨요 )</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="24">
+        <div class="body-wrap">
+          <h2 class="section-title">Memory 최적화 # 05.</h2>
+          <div class="content">
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">신 관리</div>
+              <div class="d-line" style="font-size:19px;">- 너무 큰 신 만들지 않기.<br>- 신 크기가 커질 경우, 브릿지 신 만들기.</div>
+            </div>
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">UI 관리</div>
+              <div class="d-line" style="font-size:19px;">- 캔버스 크기 및 수량 조절.<br>- 안쓰는 Raycast Target 해제.<br>- 스프라이트 크기 조절.</div>
+            </div>
+            <div class="note center">브릿지 신 — 12주차에 Fireworks 씬 전환에 적용했던 바로 그 방식이에요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="25">
+        <div class="body-wrap">
+          <h2 class="section-title">Memory 최적화 # 06. <span class="emph">GC</span> 관리 팁</h2>
+          <div class="content">
+            <div class="code-layout">
+              <pre class="code vscode code-sm"><span class="tok-com">// using UnityEngine.Scripting;</span>
+
+<span class="tok-com">// ① 전투처럼 끊기면 안 되는 구간 : GC 잠시 끄기</span>
+<span class="tok-type">GarbageCollector</span>.<span class="tok-prop">GCMode</span> = <span class="tok-type">GarbageCollector</span>.<span class="tok-type">Mode</span>.<span class="tok-prop">Disabled</span>;
+
+<span class="tok-com">// ② 로딩 · 결과 화면처럼 멈춰도 티 안 나는 순간 : 다시 켜고 한 번에 청소</span>
+<span class="tok-type">GarbageCollector</span>.<span class="tok-prop">GCMode</span> = <span class="tok-type">GarbageCollector</span>.<span class="tok-type">Mode</span>.<span class="tok-prop">Enabled</span>;
+<span class="tok-type">System</span>.<span class="tok-type">GC</span>.<span class="tok-fn">Collect</span>();
+
+<span class="tok-com">// ③ 안전장치 : 꺼둔 사이 쓰레기가 너무 쌓이면(512MB) 강제로 청소</span>
+<span class="tok-kw">if</span> (<span class="tok-type">GarbageCollector</span>.<span class="tok-prop">GCMode</span> == <span class="tok-type">GarbageCollector</span>.<span class="tok-type">Mode</span>.<span class="tok-prop">Disabled</span> &amp;&amp;
+    UnityEngine.Profiling.<span class="tok-type">Profiler</span>.<span class="tok-fn">GetMonoUsedSizeLong</span>() &gt; <span class="tok-num">512L</span> * <span class="tok-num">1024</span> * <span class="tok-num">1024</span>)
+{
+    <span class="tok-type">GarbageCollector</span>.<span class="tok-prop">GCMode</span> = <span class="tok-type">GarbageCollector</span>.<span class="tok-type">Mode</span>.<span class="tok-prop">Enabled</span>;
+    <span class="tok-type">System</span>.<span class="tok-type">GC</span>.<span class="tok-fn">Collect</span>();
+}</pre>
+              <div class="stack">
+                <div class="doc-card">
+                  <div class="d-label">아이디어</div>
+                  <div class="d-line">청소(GC)를 아예 안 하는 게 아니라, <b>청소할 타이밍을 내가 정하는 것</b>이에요. 끊기면 티 나는 순간엔 미뤄두고, 티 안 나는 순간에 몰아서 해요.</div>
+                </div>
+                <div class="doc-card">
+                  <div class="d-label">⚠️ 주의</div>
+                  <div class="d-line">꺼둔 동안엔 쓰레기가 계속 쌓여요. 그래서 ③ 같은 안전장치가 꼭 필요해요. <b>Disabled 상태에선 GC.Collect() 도 무시</b>되니, 반드시 다시 켠 다음에 호출해요.</div>
+                </div>
+              </div>
+            </div>
+            <div class="note center">GC 를 끄기 전에, 할당 자체를 줄이는 게(# 04 의 캐싱 · 풀링 · Boxing 줄이기) 먼저예요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== Network ===================== -->
+
+    <section>
+      <div class="slide-shell" data-page="26">
+        <div class="body-wrap">
+          <h2 class="section-title"><span class="emph">Network</span> 최적화 # 01.</h2>
+          <div class="content">
+            <div class="tip-grid cols-4 tall">
+              <div class="tip-card" style="--accent:var(--blue-dark);">
+                <div class="tip-icon">🖥️</div>
+                <div class="tip-title">서버 부하 감소.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--grass-dark);">
+                <div class="tip-icon">🙂</div>
+                <div class="tip-title">사용자 경험 개선.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--pink-dark);">
+                <div class="tip-icon">🛡️</div>
+                <div class="tip-title">신뢰성 향상.</div>
+              </div>
+              <div class="tip-card" style="--accent:var(--yellow-dark);">
+                <div class="tip-icon">💰</div>
+                <div class="tip-title">비용 절감.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="27">
+        <div class="body-wrap">
+          <h2 class="section-title">Network 최적화 # 02. <span class="emph">데이터</span> 최적화</h2>
+          <div class="content">
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">필수 데이터만</div>
+              <div class="d-line" style="font-size:19px;">- 꼭 필요한 것들만 전송 ( 나머지는 정적 데이터 활용 ).<br>- 압축 사용.</div>
+            </div>
+            <div class="doc-card">
+              <div class="d-label" style="font-size:24px;">전송 빈도 관리</div>
+              <div class="d-line" style="font-size:19px;">- 불필요한 경우, 생략할 수 있도록.<br>- LOD-based ( 거리 기반으로 처리 ).</div>
+            </div>
+            <div class="note center">멀리 있는 적의 위치는 덜 자주 보내도 티가 안 나요 — 앞에서 본 "NPC 판단은 1초에 몇 번이면 충분"과 같은 생각이에요.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="slide-shell" data-page="28">
+        <div class="body-wrap">
+          <h2 class="section-title">오늘, <span class="emph">기억할 것들</span></h2>
+          <div class="content" style="justify-content:flex-start;">
+            <div class="why-list">
+              <div class="why-item"><span class="check">✓</span>최적화는 "전부 다 빠르게"가 아니라, 한정된 자원을 어디에 쓸지 정하는 일이에요.</div>
+              <div class="why-item"><span class="check">✓</span>CPU 는 덜 자주 · 덜 새로 만들기 — 주기 조절, 캐싱, 풀링.</div>
+              <div class="why-item"><span class="check">✓</span>GPU 는 덜 따로 그리기 — Draw Call 을 묶고, 보이지 않는 건 안 그리기.</div>
+              <div class="why-item"><span class="check">✓</span>Memory 는 필요할 때 올리고, 다 쓰면 내리기 — 쓰레기(GC)도 줄이기.</div>
+              <div class="why-item"><span class="check">✓</span>감으로 고치지 말고, Profiler · Stats · Frame Debugger 로 재고 나서 고쳐요.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="plain-white">
+      <div class="slide-shell" style="justify-content:center;align-items:center;padding:40px;">
+        <img src="Midias/letscallitaday.gif" alt="오늘은 여기까지" style="max-width:100%;max-height:100%;object-fit:contain;">
+        <div class="img-credit">출처: 카카오톡 이모티콘 ‘옴팡이’ (작가 애소)</div>
+      </div>
+    </section>
+
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script>
+  const numberedSlides = document.querySelectorAll('.slide-shell[data-page]');
+  const TOTAL_PAGES = numberedSlides.length;
+  const FOOTER_TAG = 'WEEK 13';
+
+  numberedSlides.forEach(slide => {
+    const header = document.createElement('div');
+    header.className = 'cs-header';
+    header.innerHTML = '<div class="brand"><div class="brand-badge">G</div><span>Capstone Game Engine</span></div>';
+    const footer = document.createElement('div');
+    footer.className = 'cs-footer';
+    footer.innerHTML = `
+      <div class="chip-tag">${FOOTER_TAG}</div>
+      <div class="chip-tag">${slide.dataset.page} / ${TOTAL_PAGES}</div>
+    `;
+    slide.prepend(header);
+    slide.append(footer);
+  });
+
+  Reveal.initialize({
+    hash: true,
+    controls: true,
+    progress: true,
+    center: false,
+    transition: 'fade',
+    width: 1280,
+    height: 720,
+    margin: 0,
+  });
+
+  Reveal.on('fragmentshown', event => {
+    const shell = event.fragment.closest('.q-reveal-shell');
+    if (shell) shell.classList.add('revealed');
+  });
+  Reveal.on('fragmenthidden', event => {
+    const shell = event.fragment.closest('.q-reveal-shell');
+    if (shell) shell.classList.remove('revealed');
+  });
+
+  // ---------- Image / Video modal (카드 클릭 > gif·영상 팝업) ----------
+  (() => {
+    const overlay = document.getElementById('imgModalOverlay');
+    const imgEl = document.getElementById('imgModalImg');
+    const videoEl = document.getElementById('imgModalVideo');
+    const closeBtn = document.getElementById('imgModalClose');
+
+    const htmlEl = document.getElementById('imgModalHtml');
+
+    const openHtmlModal = (tplId) => {
+      const tpl = document.getElementById(tplId);
+      if (!tpl) return;
+      htmlEl.innerHTML = tpl.innerHTML;
+      htmlEl.style.display = 'block';
+      imgEl.style.display = 'none';
+      videoEl.style.display = 'none';
+      overlay.classList.add('show');
+    };
+
+    const openImageModal = (src) => {
+      imgEl.src = src;
+      imgEl.style.display = 'block';
+      videoEl.style.display = 'none';
+      htmlEl.style.display = 'none';
+      overlay.classList.add('show');
+    };
+    const openVideoModal = (src) => {
+      videoEl.src = src + (src.includes('?') ? '&' : '?') + 'autoplay=1';
+      videoEl.style.display = 'block';
+      imgEl.style.display = 'none';
+      htmlEl.style.display = 'none';
+      overlay.classList.add('show');
+    };
+    const cycleCards = document.querySelectorAll('[data-modal-videos]');
+
+    const resetCycles = () => {
+      cycleCards.forEach(c => { c.dataset.step = '0'; });
+    };
+
+    const closeModal = () => {
+      overlay.classList.remove('show');
+      imgEl.src = '';
+      videoEl.src = '';
+      htmlEl.innerHTML = '';
+      htmlEl.style.display = 'none';
+      resetCycles();
+    };
+
+    document.querySelectorAll('[data-modal-html]').forEach(card => {
+      card.addEventListener('click', () => openHtmlModal(card.dataset.modalHtml));
+    });
+
+    document.querySelectorAll('[data-modal-img]').forEach(card => {
+      card.addEventListener('click', () => openImageModal(card.dataset.modalImg));
+    });
+    document.querySelectorAll('[data-modal-video]').forEach(card => {
+      card.addEventListener('click', () => openVideoModal(card.dataset.modalVideo));
+    });
+    cycleCards.forEach(card => {
+      const videos = card.dataset.modalVideos.split(',');
+      card.dataset.step = '0';
+      card.addEventListener('click', () => {
+        const step = parseInt(card.dataset.step, 10);
+        if (step >= videos.length) {
+          closeModal();
+          return;
+        }
+        openVideoModal(videos[step]);
+        card.dataset.step = String(step + 1);
+      });
+    });
+    closeBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  })();
+
+  let wheelLocked = false;
+  document.addEventListener('wheel', (e) => {
+    if (wheelLocked || Math.abs(e.deltaY) < 1 || e.target.closest('pre')) return;
+    wheelLocked = true;
+    if (e.deltaY > 0) {
+      Reveal.next();
+    } else {
+      Reveal.prev();
+    }
+    setTimeout(() => { wheelLocked = false; }, 600);
+  }, { passive: true });
+
+  // ---------- Cursor trail ----------
+  (() => {
+    const canvas = document.getElementById('cursorTrail');
+    const ctx = canvas.getContext('2d');
+    const rootStyle = getComputedStyle(document.documentElement);
+    const palette = ['--blue', '--green', '--pink', '--yellow-dark'].map(
+      v => rootStyle.getPropertyValue(v).trim()
+    );
+    let colorIndex = 0;
+    let particles = [];
+
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    document.addEventListener('mousemove', (e) => {
+      particles.push({
+        x: e.clientX, y: e.clientY,
+        r: 9, alpha: 1,
+        color: palette[colorIndex++ % palette.length],
+      });
+      if (particles.length > 40) particles.shift();
+    });
+
+    const tick = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        ctx.beginPath();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 12;
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        p.r *= 0.92;
+        p.alpha *= 0.9;
+      });
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      particles = particles.filter(p => p.alpha > 0.03 && p.r > 0.5);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  })();
+</script>
+</body>
+</html>
