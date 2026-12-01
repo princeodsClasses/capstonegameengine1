@@ -782,6 +782,79 @@
   .mem-block.tall { height: 84px; }
   .mem-desc { font-size: 15px; color: var(--ink-soft); line-height: 1.5; }
   .mem-desc b { color: var(--ink); }
+
+  /* ---------- Week 13 motion / interaction ---------- */
+  @keyframes slideL{ 0%{ opacity:0; transform:translateX(-28px); } 100%{ opacity:1; transform:translateX(0); } }
+  @keyframes slideR{ 0%{ opacity:0; transform:translateX(28px); } 100%{ opacity:1; transform:translateX(0); } }
+  @keyframes hlSweep{ 0%{ background-size:0% 100%; } 100%{ background-size:100% 100%; } }
+  @keyframes dynBlink{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+  @keyframes titleBar{ 0%{ opacity:0; transform:translateY(-10px); } 100%{ opacity:1; transform:translateY(0); } }
+
+  /* 등장 */
+  section.present .body-wrap > .section-title{ animation:titleBar .45s ease-out both; }
+  section.present .dict-card{ animation:popIn .55s cubic-bezier(.34,1.56,.64,1) both; }
+  section.present .dict-card ~ .tip-grid .tip-card:nth-child(1){ animation-delay:.25s; }
+  section.present .dict-card ~ .tip-grid .tip-card:nth-child(2){ animation-delay:.35s; }
+  section.present .dict-card ~ .tip-grid .tip-card:nth-child(3){ animation-delay:.45s; }
+  section.present .dict-card ~ .tip-grid .tip-card:nth-child(4){ animation-delay:.55s; }
+  section.present pre.code{ animation:fadeUp .5s ease-out .1s both; }
+  section.present .code-compare > *:nth-child(1){ animation:slideL .55s ease-out .1s both; }
+  section.present .code-compare > *:nth-child(2){ animation:slideR .55s ease-out .35s both; }
+  section.present .code-compare > * pre.code{ animation:none; }
+  section.present table.cmp-table tr{ animation:fadeUp .45s ease-out both; }
+  section.present table.cmp-table tr:nth-child(1){ animation-delay:.05s; }
+  section.present table.cmp-table tr:nth-child(2){ animation-delay:.15s; }
+  section.present table.cmp-table tr:nth-child(3){ animation-delay:.25s; }
+  section.present table.cmp-table tr:nth-child(4){ animation-delay:.35s; }
+  section.present table.cmp-table tr:nth-child(5){ animation-delay:.45s; }
+  section.present table.cmp-table tr:nth-child(6){ animation-delay:.55s; }
+  section.present .mem-step{ animation:slideL .45s ease-out both; }
+  section.present .mem-step:nth-child(1){ animation-delay:.1s; }
+  section.present .mem-step:nth-child(2){ animation-delay:.25s; }
+  section.present .mem-step:nth-child(3){ animation-delay:.4s; }
+  section.present .mem-step:nth-child(4){ animation-delay:.55s; }
+  section.present .mem-step:nth-child(5){ animation-delay:.7s; }
+  section.present .mem-ram{ animation:popIn .55s cubic-bezier(.34,1.56,.64,1) .3s both; }
+  section.present .mem-row{ animation:slideR .45s ease-out both; }
+  section.present .mem-row:nth-child(2){ animation-delay:.45s; }
+  section.present .mem-row:nth-child(3){ animation-delay:.58s; }
+  section.present .mem-row:nth-child(4){ animation-delay:.71s; }
+  section.present .mem-row:nth-child(5){ animation-delay:.84s; }
+  section.present .mem-row:nth-child(6){ animation-delay:.97s; }
+  section.present .note:not(.fragment){ animation:fadeUp .5s ease-out .6s both; }
+
+  /* 코드 하이라이트 줄: 형광펜처럼 쓱 */
+  .reveal pre.code .hl{
+    background-color:transparent;
+    background-image:linear-gradient(rgba(255,206,61,.22), rgba(255,206,61,.22));
+    background-repeat:no-repeat; background-size:100% 100%;
+  }
+  section.present pre.code .hl{ animation:hlSweep .7s ease-out .8s both; }
+
+  /* UGUI 동적 요소: 계속 바뀐다는 느낌으로 깜빡 */
+  section.present .ui-dyn{ animation:dynBlink 1.6s ease-in-out infinite; }
+
+  /* 호버 (transform 애니메이션과 겹치지 않게 translate 사용) */
+  .tip-card, .mem-step, .dict-card, .mem-block{ transition:translate .18s ease, box-shadow .18s ease, background .18s ease; }
+  .tip-card:hover{ translate:0 -5px; box-shadow:var(--card-shadow-lg); }
+  .tip-card:hover .tip-icon{ animation:popIn .35s cubic-bezier(.34,1.56,.64,1); }
+  .tip-card[data-modal-html]{ cursor:pointer; position:relative; }
+  .tip-card[data-modal-html]::after{
+    content:'🔍'; position:absolute; top:8px; right:10px; font-size:14px; opacity:.55; transition:opacity .18s, transform .18s;
+  }
+  .tip-card[data-modal-html]:hover::after{ opacity:1; transform:scale(1.25); }
+  .mem-step:hover{ translate:6px 0; box-shadow:var(--card-shadow-lg); }
+  .mem-block:hover{ translate:0 -3px; filter:brightness(1.1); }
+  .dict-card:hover{ translate:0 -4px; }
+  .reveal table.cmp-table td{ transition:background .15s ease; }
+  .reveal table.cmp-table tr:hover td{ background:rgba(255,206,61,.14); }
+  .reveal table.cmp-table tr:hover td:first-child{ background:rgba(31,155,224,.16); }
+  .reveal pre.code{ transition:box-shadow .2s ease; }
+  .reveal pre.code:hover{ box-shadow:0 0 0 3px rgba(31,155,224,.35), var(--card-shadow-lg); }
+
+  @media (prefers-reduced-motion: reduce){
+    section.present *, section.present *::after{ animation:none !important; }
+  }
 </style>
 </head>
 <body>
@@ -914,6 +987,8 @@
             </div>
           </div>
         </div>
+        <!-- 다음 액션 시 5-1.gif 팝업 → 한 번 더 넘기면 p6 -->
+        <span class="fragment" data-popup-img="Midias/w13/5-1.gif" data-popup-scale="2" style="position:absolute; width:0; height:0; overflow:hidden;"></span>
       </div>
     </section>
 
@@ -1073,7 +1148,7 @@
           <div class="content">
             <div class="code-compare">
               <div>
-                <div class="code-label">BEFORE</div>
+                <div class="code-label" style="font-size: 25px;">BEFORE</div>
                 <pre class="code vscode code-xxs"><span class="tok-kw">public class</span> <span class="tok-type">NpcManager</span> : <span class="tok-type">MonoBehaviour</span>
 {
     <span class="tok-kw">public</span> <span class="tok-type">Transform</span> player;  <span class="tok-com">// 플레이어</span>
@@ -1096,19 +1171,19 @@
 }</pre>
               </div>
               <div>
-                <div class="code-label">AFTER</div>
+                <div class="code-label" style="font-size: 25px;">AFTER</div>
                 <pre class="code vscode code-xxs"><span class="tok-kw">public class</span> <span class="tok-type">NpcManager</span> : <span class="tok-type">MonoBehaviour</span>
 {
     <span class="tok-kw">public</span> <span class="tok-type">Transform</span> player;  <span class="tok-com">// 플레이어</span>
     <span class="tok-kw">public</span> <span class="tok-type">NpcAI</span>[] npcAIs;   <span class="tok-com">// 판단할 NPC 들</span>
-    <span class="tok-kw">private void</span> <span class="tok-fn">Start</span>()
-    {
-        <span class="tok-fn">StartCoroutine</span>(<span class="tok-fn">ThinkLoop</span>());
-    }
-    <span class="tok-kw">private</span> <span class="tok-type">IEnumerator</span> <span class="tok-fn">ThinkLoop</span>()
+    
+    <span class="tok-kw">private void</span> <span class="tok-fn">Start</span>() => <span class="tok-fn">StartCoroutine</span>(<span class="tok-fn">ThinkLoop</span>());
+
+        <span class="tok-kw">private</span> <span class="tok-type">IEnumerator</span> <span class="tok-fn">ThinkLoop</span>()
     {
 <span class="hl">        <span class="tok-kw">int</span> npcAIsCount = npcAIs.<span class="tok-prop">Length</span>;
         <span class="tok-type">WaitForSeconds</span> _think = <span class="tok-kw">new</span> <span class="tok-type">WaitForSeconds</span>(<span class="tok-num">0.2f</span>);</span>
+
         <span class="tok-kw">while</span> (<span class="tok-kw">true</span>)
         {
 <span class="hl">            <span class="tok-type">Vector3</span> playerPos = player.<span class="tok-prop">position</span>;
@@ -1611,6 +1686,22 @@ Canvas_Dynamic
       </div>
     </section>
 
+    <section>
+      <div class="slide-shell">
+        <div class="body-wrap">
+          <h2 class="section-title">다음 주는, 이 <span class="emph">질문</span>으로 시작합니다.</h2>
+          <div class="teaser-wrap" style="gap:24px;">
+            <div class="teaser-icon" style="width:auto;height:auto;">
+              <span class="power-emoji" style="font-size:130px;">💡</span>
+            </div>
+            <div class="teaser-question small">우리 조가 게임을 만들면서 얻은 <span class="emph">팁</span>을 공유해 봐요.</div>
+            <div class="teaser-caption mono">해 보니 알게 된 것 · 삽질하고 나서 깨달은 것</div>
+            <div class="teaser-caption mono">NEXT WEEK · ICE BREAKING</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
 
   </div>
 </div>
@@ -1674,7 +1765,9 @@ Canvas_Dynamic
       overlay.classList.add('show');
     };
 
-    const openImageModal = (src) => {
+    const openImageModal = (src, scale) => {
+      imgEl.style.width = '';
+      imgEl.onload = scale ? () => { imgEl.style.width = (imgEl.naturalWidth * scale) + 'px'; } : null;
       imgEl.src = src;
       imgEl.style.display = 'block';
       videoEl.style.display = 'none';
@@ -1726,6 +1819,21 @@ Canvas_Dynamic
         card.dataset.step = String(step + 1);
       });
     });
+    // 슬라이드 진행 중 자동 팝업 (fragment[data-popup-img])
+    Reveal.on('fragmentshown', e => {
+      if (e.fragment.dataset.popupImg) openImageModal(e.fragment.dataset.popupImg, parseFloat(e.fragment.dataset.popupScale) || 0);
+    });
+    Reveal.on('fragmenthidden', e => {
+      if (e.fragment.dataset.popupImg) closeModal();
+    });
+    Reveal.on('slidechanged', e => {
+      if (overlay.classList.contains('show')) closeModal();
+      // 뒤로 돌아왔을 때 팝업 fragment가 이미 보인 상태 → 초기화해서 다시 뜨게
+      e.currentSlide.querySelectorAll('.fragment.visible[data-popup-img]').forEach(f => {
+        f.classList.remove('visible', 'current-fragment');
+      });
+    });
+
     closeBtn.addEventListener('click', closeModal);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
