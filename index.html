@@ -261,9 +261,21 @@
 
   weeks.forEach(n => {
     const num = String(n).padStart(2, '0');
+    if (n === 15) {
+      // 15주차는 슬라이드 없이 조별 발표회로 진행 - 고정 카드
+      const card = document.createElement('div');
+      card.className = 'week-card milestone';
+      card.innerHTML = `
+        <span class="week-num">WEEK ${num}</span>
+        <div class="week-title">기말 발표회</div>
+        <div class="week-sub">조별 학기 프로젝트 발표</div>
+      `;
+      grid.appendChild(card);
+      return;
+    }
     const href = `class${num}.html`;
     const a = document.createElement('a');
-    a.className = 'week-card pending' + (n === 15 ? ' milestone' : '');
+    a.className = 'week-card pending';
     a.href = '#';
     a.addEventListener('click', (e) => {
       if (a.dataset.ready !== 'true') { e.preventDefault(); showComingSoon(); }
