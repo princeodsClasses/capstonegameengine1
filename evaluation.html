@@ -90,17 +90,17 @@ footer{margin-top:24px;font-size:13px;color:var(--muted)}
 </section>
 <section id="check" hidden>
 <h2>이대로 제출할까요?</h2>
-<p>제출은 한 번만 가능해요. 순위와 점수를 확인해 주세요.</p>
+<p id="reviewHint">순위와 점수를 확인해 주세요. 마감 전까지 다시 로그인해 수정할 수 있어요.</p>
 <b>프로젝트 순위</b><div id="ranking"></div>
 <br><b>조원 기여도</b><div id="points"></div>
-<div class="actions"><button type="button" data-back="weights">이전</button><button class="primary">최종 제출</button></div>
+<div class="actions"><button type="button" data-back="weights">이전</button><button class="primary" id="save">최종 제출</button></div>
 </section>
-<section id="complete" hidden><strong>✓</strong><h2>평가 제출 완료</h2><p>평가가 접수됐어요. 창을 닫아도 됩니다.</p></section>
+<section id="complete" hidden><strong>✓</strong><h2 id="savedTitle">평가 제출 완료</h2><p>마감 전까지 다시 로그인해 수정할 수 있어요.</p><button type="button" onclick="location.reload()">다시 로그인</button></section>
 </form>
 <div id="busy" role="status" hidden>처리 중이에요…</div>
 <div id="error" role="alert"></div>
 </article>
-<footer>평가 내용은 교수님만 확인할 수 있어요. 제출 후에는 수정할 수 없어요.</footer>
+<footer>다른 학생에게는 공개되지 않아요. 마감 전 마지막 저장 내용이 반영돼요.</footer>
 </main>
 <script>
 'use strict';
@@ -118,7 +118,7 @@ function show(id){
   }
   const index={lookup:0,auth:0,projects:1,weights:2,check:3,complete:4}[id];
   document.querySelectorAll('nav span').forEach((el,i)=>el.className=i<index?'past':i===index?'active':'');
-  $('who').textContent=id==='lookup'||id==='complete'?'':(ballot?ballot.team+' · ':'')+nameValue;
+  $('who').textContent=id==='lookup'||id==='complete'?'':(ballot?ballot.team+' · ':'')+nameValue+(ballot?.previous?' · 제출한 평가 수정':'');
   if(id!=='lookup') window.scrollTo(0,0);
 }
 async function api(payload){
@@ -167,7 +167,13 @@ function balance(){
   return !$('review').disabled;
 }
 function build(){
-  rank=[];$('choices').replaceChildren();$('members').replaceChildren();
+  const previous=ballot.previous;
+  rank=previous?[...previous.rank]:[];
+  if(previous){
+    $('save').textContent='수정 내용 저장';
+    $('reviewHint').textContent='저장하면 이전에 제출한 순위와 기여도가 이 내용으로 바뀌어요.';
+  }
+  $('choices').replaceChildren();$('members').replaceChildren();
   ballot.teams.forEach(t=>{
     const btn=node('button','','row choice');btn.type='button';
     btn.append(node('span','+','badge'),node('span',project(t),'grow'));
@@ -176,10 +182,11 @@ function build(){
   });
   renderRank();
   $('rule').textContent='본인을 제외한 '+ballot.peers.length+'명에게 총 '+ballot.peers.length*20+'점을 나눠 주세요. 한 명당 0~30점이고, 기여도가 같다면 모두 20점으로 두세요.';
-  fields=ballot.peers.map(person=>{
+  fields=ballot.peers.map((person,i)=>{
     const row=node('div','','row'), box=node('div','','stepper');
     const input=node('input','');
     Object.assign(input,{type:'number',inputMode:'numeric',min:'0',max:'30',step:'1',value:'20',required:true});
+    if(previous)input.value=previous.scores[i];
     input.setAttribute('aria-label',person+' 기여도');input.oninput=balance;
     function adjust(n){
       const btn=node('button',n>0?'+':'−');btn.type='button';
@@ -192,6 +199,7 @@ function build(){
   balance();
 }
 function finish(){
+  if(ballot?.previous)$('savedTitle').textContent='평가 수정 완료';
   ballot=account=null;nameValue='';rank=[];fields=[];
   form.reset();
   for(const id of ['members','choices','ranking','points']) $(id).replaceChildren();
@@ -231,7 +239,7 @@ form.onsubmit=async event=>{
       $('points').replaceChildren(...ballot.peers.map((p,i)=>node('div',p+'　'+scores()[i]+'점','row')));
       show('check');
     }else if(page==='check'){
-      const res=await api({action:'submit',token:ballot.token,rank,scores:scores()});
+      const res=await api({action:'submit',token:ballot.token,edit:!!ballot.previous,rank,scores:scores()});
       if(res.done)finish();
     }
   }catch(err){$('error').textContent=err.message}
