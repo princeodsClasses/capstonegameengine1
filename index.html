@@ -262,13 +262,14 @@
   weeks.forEach(n => {
     const num = String(n).padStart(2, '0');
     if (n === 15) {
-      // 15주차는 슬라이드 없이 조별 발표회로 진행 - 고정 카드
-      const card = document.createElement('div');
+      const card = document.createElement('a');
       card.className = 'week-card milestone';
+      card.href = 'evaluation.html';
       card.innerHTML = `
         <span class="week-num">WEEK ${num}</span>
         <div class="week-title">기말 발표회</div>
-        <div class="week-sub">조별 학기 프로젝트 발표</div>
+        <div class="week-sub">프로젝트 상호 평가</div>
+        <span class="week-arrow">→</span>
       `;
       grid.appendChild(card);
       return;
