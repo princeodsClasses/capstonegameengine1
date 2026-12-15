@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>프로젝트 상호 평가 — 게임 엔진 캡스톤</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1b2b3a;--blue:#0875bb;--muted:#486075;--line:#dce9f0}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;letter-spacing:-.035em;color:var(--ink);min-height:100svh;background:linear-gradient(#bdeaff,#eaf9ff 56%,#eafce0);word-break:keep-all}
+main{max-width:570px;margin:auto;padding:clamp(30px,8vh,88px) 17px 36px;text-align:center}
+header{position:relative;isolation:isolate}
+header:before,header:after{content:"";position:absolute;z-index:-1;top:24%;left:3%;width:62px;height:24px;border-radius:30px;background:white;box-shadow:18px -12px 0 -1px white,34px 0 white;opacity:.6}
+header:after{left:auto;right:8%;top:45%;transform:scale(.72)}
+.tag{display:inline-block;background:#ffce3d;border-radius:24px;box-shadow:0 4px #eba700;padding:6px 17px;font-size:13px;font-weight:850;letter-spacing:.02em}
+h1{font-size:clamp(28px,7vw,42px);font-weight:950;color:white;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;letter-spacing:-.055em;text-shadow:0 4px var(--ink);margin:14px 0 22px}
+nav{display:flex;margin:0 0 18px;gap:7px;font-size:13px;font-weight:750;color:var(--muted)}
+nav span{flex:1;border-bottom:5px solid #ffffffbc;padding-bottom:8px}
+nav .active{border-color:var(--blue);color:#045e9b}
+nav .past{border-color:#62c483}
+article{background:white;padding:clamp(20px,5vw,34px);border-radius:26px;box-shadow:0 7px #24344512,0 18px 34px #20446012;text-align:left}
+h2{font-size:23px;margin:0}
+p{color:var(--muted);margin:6px 0 21px;font-size:15px}
+label{display:block;font-weight:750;margin:14px 0 6px}
+button,input{font:inherit;color:inherit;border-radius:13px;min-height:47px}
+input{border:2px solid var(--line);width:100%;padding:10px 14px}
+button{border:0;cursor:pointer;background:#edf5fa;font-weight:750;padding:9px 13px;touch-action:manipulation}
+button:hover{filter:brightness(.96)}
+button:disabled{opacity:.45;cursor:default}
+button:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid #1598dd;outline-offset:2px}
+.actions{display:flex;gap:10px;margin-top:23px}
+.primary{background:var(--blue);box-shadow:0 4px #085689;color:white;flex:1}
+.row{display:flex;gap:9px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);width:100%}
+.choice{background:white;border:2px solid var(--line);text-align:left;margin:9px 0;padding:12px}
+.choice.selected{border-color:#5cb6e6;background:#eef9ff}
+.badge{min-width:46px;padding:6px 4px;text-align:center;border-radius:10px;background:#e9f1f7;font-size:14px}
+.selected .badge{background:#ffda65}
+.grow{flex:1;overflow-wrap:anywhere}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;padding:0;font-size:22px}
+.stepper input{width:57px;text-align:center;padding:5px;font-weight:bold;appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+#balance{display:block;padding:11px;background:#ecf9ef;text-align:center;border-radius:12px;color:#126443;font-weight:bold}
+#balance.bad,#error{color:#ac3021;background:#fff1ed}
+#error{padding:10px;border-radius:12px;font-size:14px;margin-top:14px}
+#error:empty,[hidden]{display:none!important}
+#who{font-weight:750;color:var(--blue);margin-bottom:9px}
+footer{margin-top:24px;font-size:13px;color:var(--muted)}
+#complete{text-align:center;padding:12px 0}
+#complete strong{display:block;font-size:34px;color:#14754d}
+#busy{color:var(--blue);margin-top:14px;text-align:center}
+@media(max-width:375px){.stepper{gap:3px}.stepper button{width:38px}article{padding:17px}.row{gap:5px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="tag">게임 엔진 캡스톤 · WEEK 15</div><h1>프로젝트 상호 평가</h1></header>
+<nav aria-label="평가 단계"><span>본인 확인</span><span>프로젝트</span><span>조원 기여도</span><span>최종 확인</span></nav>
+<article>
+<div id="who"></div>
+<form id="evaluation">
+<section id="lookup">
+<h2>이름을 입력해 주세요</h2>
+<p>조 편성 명단에 등록된 이름으로 시작해요.</p>
+<label for="student">이름</label>
+<input id="student" maxlength="60" autocomplete="name" placeholder="이름 전체" required>
+<div class="actions"><button class="primary">명단 확인 →</button></div>
+</section>
+<section id="auth" hidden>
+<h2 id="prompt"></h2><p id="hint"></p>
+<label for="password">비밀번호</label><input type="password" id="password" minlength="8" maxlength="80" required>
+<div id="again"><label for="confirmPw">비밀번호 확인</label><input type="password" id="confirmPw" autocomplete="new-password" required></div>
+<div class="actions"><button type="button" data-back="lookup">이전</button><button class="primary" id="login">로그인</button></div>
+</section>
+<section id="projects" hidden>
+<h2>다른 조 프로젝트 순위</h2>
+<p>재미, 완성도, 독창성, 구현 난이도를 고려해 1위부터 차례로 눌러 주세요. 다시 누르면 선택이 취소돼요.</p>
+<div id="choices"></div>
+<div class="actions"><button type="button" id="clearRank">다시 선택</button><button class="primary" id="next">기여도 평가 →</button></div>
+</section>
+<section id="weights" hidden>
+<h2>우리 조 기여도</h2>
+<p id="rule"></p>
+<output id="balance" aria-live="polite"></output>
+<div id="members"></div>
+<div class="actions"><button type="button" data-back="projects">이전</button><button class="primary" id="review">입력 내용 확인 →</button></div>
+</section>
+<section id="check" hidden>
+<h2>이대로 제출할까요?</h2>
+<p>제출은 한 번만 가능해요. 순위와 점수를 확인해 주세요.</p>
+<b>프로젝트 순위</b><div id="ranking"></div>
+<br><b>조원 기여도</b><div id="points"></div>
+<div class="actions"><button type="button" data-back="weights">이전</button><button class="primary">최종 제출</button></div>
+</section>
+<section id="complete" hidden><strong>✓</strong><h2>평가 제출 완료</h2><p>평가가 접수됐어요. 창을 닫아도 됩니다.</p></section>
+</form>
+<div id="busy" role="status" hidden>처리 중이에요…</div>
+<div id="error" role="alert"></div>
+</article>
+<footer>평가 내용은 교수님만 확인할 수 있어요. 제출 후에는 수정할 수 없어요.</footer>
+</main>
+<script>
+'use strict';
+const API = ''; // 배포된 Apps Script 웹 앱의 /exec 주소
+const titles = {'1조':'소코잇','2조':'눈치게임','3조':'배민라이더','4조':'InkRunner'};
+const $ = id => document.getElementById(id);
+const form = $('evaluation');
+let page, nameValue='', account, ballot, rank=[], fields=[], pending=false;
+function show(id){
+  page=id;
+  $('error').textContent='';
+  for(const s of form.querySelectorAll('section')){
+    s.hidden=s.id!==id;
+    for(const el of s.querySelectorAll('input')) el.disabled=s.hidden || !!el.closest('#again[hidden]');
+  }
+  const index={lookup:0,auth:0,projects:1,weights:2,check:3,complete:4}[id];
+  document.querySelectorAll('nav span').forEach((el,i)=>el.className=i<index?'past':i===index?'active':'');
+  $('who').textContent=id==='lookup'||id==='complete'?'':(ballot?ballot.team+' · ':'')+nameValue;
+  if(id!=='lookup') window.scrollTo(0,0);
+}
+async function api(payload){
+  if(!API) throw Error('아직 평가 서버가 연결되지 않았어요.');
+  const timer=new AbortController();
+  const timeout=setTimeout(()=>timer.abort(),45000);
+  let data;
+  try{
+    const res=await fetch(API,{method:'POST',credentials:'omit',signal:timer.signal,
+      headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
+    if(!res.ok) throw Error();
+    data=await res.json();
+  }catch{
+    throw Error('서버 응답을 확인하지 못했어요. 연결을 확인하고 다시 시도해 주세요. 제출은 중복 기록되지 않아요.');
+  }finally{clearTimeout(timeout)}
+  if(data.error) throw Error(data.error);
+  return data;
+}
+async function derive(password,salt){
+  const enc=new TextEncoder();
+  const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(salt),iterations:600000,hash:'SHA-256'},key,256);
+  return Array.from(new Uint8Array(bits),v=>v.toString(16).padStart(2,'0')).join('');
+}
+function node(tag,text,cls=''){
+  const el=document.createElement(tag);el.textContent=text;el.className=cls;return el;
+}
+function project(t){return t+' · '+titles[t]}
+function renderRank(){
+  Array.from($('choices').children).forEach((btn,i)=>{
+    const n=rank.indexOf(ballot.teams[i])+1;
+    btn.firstChild.textContent=n?n+'위':'+';
+    btn.classList.toggle('selected',!!n);
+    btn.setAttribute('aria-pressed',String(!!n));
+  });
+  $('next').disabled=rank.length!==ballot.teams.length;
+}
+function scores(){return fields.map(el=>el.valueAsNumber)}
+function balance(){
+  const values=scores(), total=fields.length*20;
+  const valid=values.every(v=>Number.isInteger(v)&&v>=0&&v<=30);
+  const left=total-values.reduce((a,b)=>a+b,0);
+  $('balance').textContent=!valid?'0~30 사이의 정수를 입력해 주세요':left>0?left+'점 남았어요':left<0?(-left)+'점 초과했어요':total+'점 분배 완료';
+  $('review').disabled=!valid||left!==0;
+  $('balance').classList.toggle('bad',$('review').disabled);
+  return !$('review').disabled;
+}
+function build(){
+  rank=[];$('choices').replaceChildren();$('members').replaceChildren();
+  ballot.teams.forEach(t=>{
+    const btn=node('button','','row choice');btn.type='button';
+    btn.append(node('span','+','badge'),node('span',project(t),'grow'));
+    btn.onclick=()=>{rank=rank.includes(t)?rank.filter(v=>v!==t):[...rank,t];renderRank()};
+    $('choices').append(btn);
+  });
+  renderRank();
+  $('rule').textContent='본인을 제외한 '+ballot.peers.length+'명에게 총 '+ballot.peers.length*20+'점을 나눠 주세요. 한 명당 0~30점이고, 기여도가 같다면 모두 20점으로 두세요.';
+  fields=ballot.peers.map(person=>{
+    const row=node('div','','row'), box=node('div','','stepper');
+    const input=node('input','');
+    Object.assign(input,{type:'number',inputMode:'numeric',min:'0',max:'30',step:'1',value:'20',required:true});
+    input.setAttribute('aria-label',person+' 기여도');input.oninput=balance;
+    function adjust(n){
+      const btn=node('button',n>0?'+':'−');btn.type='button';
+      btn.setAttribute('aria-label',person+(n>0?' 1점 추가':' 1점 차감'));
+      btn.onclick=()=>{input.value=Math.min(30,Math.max(0,Number(input.value)+n));balance()};
+      return btn;
+    }
+    box.append(adjust(-1),input,adjust(1));row.append(node('b',person,'grow'),box);$('members').append(row);return input;
+  });
+  balance();
+}
+function finish(){
+  ballot=account=null;nameValue='';rank=[];fields=[];
+  form.reset();
+  for(const id of ['members','choices','ranking','points']) $(id).replaceChildren();
+  show('complete');
+}
+for(const btn of document.querySelectorAll('[data-back]')) btn.onclick=()=>{
+  $('password').value=$('confirmPw').value='';show(btn.dataset.back);
+};
+$('clearRank').onclick=()=>{rank=[];renderRank()};
+form.onsubmit=async event=>{
+  event.preventDefault();
+  if(pending)return;
+  pending=true;form.inert=true;$('busy').hidden=false;$('error').textContent='';
+  try{
+    if(page==='lookup'){
+      nameValue=$('student').value.trim().normalize('NFC');
+      if(!nameValue)throw Error('이름을 입력해 주세요.');
+      account=await api({action:'lookup',name:nameValue});
+      const first=account.register;
+      $('again').hidden=!first;
+      $('password').autocomplete=first?'new-password':'current-password';
+      $('prompt').textContent=first?'비밀번호를 만들어 주세요':'비밀번호를 입력해 주세요';
+      $('hint').textContent=first?'평가 전용 비밀번호를 8자 이상으로 설정해 주세요. 다른 서비스의 비밀번호는 사용하지 마세요.':'처음 등록할 때 설정한 평가용 비밀번호를 입력하세요.';
+      $('login').textContent=first?'설정하고 시작':'로그인';show('auth');
+    }else if(page==='auth'){
+      const pw=$('password').value;
+      if(pw.trim().length<8)throw Error('비밀번호는 8자 이상으로 입력해 주세요.');
+      if(account.register&&pw!==$('confirmPw').value)throw Error('두 비밀번호가 일치하지 않아요.');
+      const proof=await derive(pw,account.salt);
+      const result=await api({action:account.register?'register':'login',name:nameValue,proof});
+      $('password').value=$('confirmPw').value='';
+      if(result.done)return finish();
+      ballot=result;build();show('projects');
+    }else if(page==='projects'&&!$('next').disabled)show('weights');
+    else if(page==='weights'&&balance()){
+      $('ranking').replaceChildren(...rank.map((t,i)=>node('div',(i+1)+'위　'+project(t),'row')));
+      $('points').replaceChildren(...ballot.peers.map((p,i)=>node('div',p+'　'+scores()[i]+'점','row')));
+      show('check');
+    }else if(page==='check'){
+      const res=await api({action:'submit',token:ballot.token,rank,scores:scores()});
+      if(res.done)finish();
+    }
+  }catch(err){$('error').textContent=err.message}
+  finally{pending=false;form.inert=false;$('busy').hidden=true}
+};
+show('lookup');
+</script>
+</body>
+</html>
